@@ -1,0 +1,6 @@
+@Board.API_HostAddress = http://localhost:5122
+
+GET {{Board.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

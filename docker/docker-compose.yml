@@ -1,0 +1,45 @@
+services: 
+ 
+  board-db: 
+    image: postgres:16-alpine 
+    container_name: board-db 
+    environment: 
+      POSTGRES_DB: boarddb 
+      POSTGRES_USER: boarduser 
+      POSTGRES_PASSWORD: boardpass 
+    ports: 
+      - "5432:5432" 
+    volumes: 
+      - postgres_data:/var/lib/postgresql/data 
+    healthcheck: 
+      test: ["CMD-SHELL", "pg_isready -U boarduser -d boarddb"] 
+      interval: 5s 
+      timeout: 5s 
+ 
+  board-api: 
+    build: 
+      context: ../backend 
+      dockerfile: Dockerfile 
+    container_name: board-api 
+    environment: 
+      ASPNETCORE_ENVIRONMENT: Docker 
+      ASPNETCORE_URLS: http://0.0.0.0:5000 
+      ConnectionStrings__DefaultConnection: "Host=board-db;Port=5432;Database=boarddb;Username=boarduser;Password=boardpass" 
+    ports: 
+      - "5000:5000" 
+    depends_on: 
+      board-db: 
+        condition: service_healthy 
+ 
+  board-frontend: 
+    build: 
+      context: ../frontend 
+      dockerfile: Dockerfile 
+    container_name: board-frontend 
+    ports: 
+      - "4200:80" 
+    depends_on: 
+      - board-api 
+ 
+volumes: 
+  postgres_data:
