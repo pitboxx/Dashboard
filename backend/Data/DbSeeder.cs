@@ -16,7 +16,7 @@ public static class DbSeeder
         {
             FullName = "Администратор",
             Email = "admin@board.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123"),
             Role = "Admin",
             CreatedAt = DateTime.UtcNow
         };
@@ -25,7 +25,7 @@ public static class DbSeeder
         {
             FullName = "Иван Петров",
             Email = "user@board.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("User123!"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("User123"),
             Role = "User",
             CreatedAt = DateTime.UtcNow
         };
@@ -34,7 +34,7 @@ public static class DbSeeder
         {
             FullName = "Мария Сидорова",
             Email = "maria@board.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("User123!"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("User123"),
             Role = "User",
             CreatedAt = DateTime.UtcNow
         };

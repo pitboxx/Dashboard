@@ -1,0 +1,68 @@
+import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { AuthResponse, LoginRequest, RegisterRequest, UserInfo } from '../models/models';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly apiUrl = '/api/auth';
+  private readonly tokenKey = 'board_token';
+  private readonly userKey = 'board_user';
+
+  // Сигналы для реактивного состояния
+  readonly isAuthenticated = signal(false);
+  readonly currentUser = signal<UserInfo | null>(null);
+
+  constructor(private http: HttpClient) {
+    this.loadUserFromStorage();
+  }
+
+  register(request: RegisterRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, request).pipe(
+      tap(response => this.handleAuthResponse(response))
+    );
+  }
+
+  login(request: LoginRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, request).pipe(
+      tap(response => this.handleAuthResponse(response))
+    );
+  }
+
+  getMe(): Observable<UserInfo> {
+    return this.http.get<UserInfo>(`${this.apiUrl}/me`);
+  }
+
+  logout(): void {
+    localStorage.removeItem(this.tokenKey);
+    localStorage.removeItem(this.userKey);
+    this.isAuthenticated.set(false);
+    this.currentUser.set(null);
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem(this.tokenKey);
+  }
+
+  private handleAuthResponse(response: AuthResponse): void {
+    localStorage.setItem(this.tokenKey, response.token);
+    const userInfo: UserInfo = {
+      userId: response.userId.toString(),
+      email: response.email,
+      fullName: response.fullName,
+      role: response.role
+    };
+    localStorage.setItem(this.userKey, JSON.stringify(userInfo));
+    this.isAuthenticated.set(true);
+    this.currentUser.set(userInfo);
+  }
+
+  private loadUserFromStorage(): void {
+    const token = localStorage.getItem(this.tokenKey);
+    const userJson = localStorage.getItem(this.userKey);
+    if (token && userJson) {
+      this.isAuthenticated.set(true);
+      this.currentUser.set(JSON.parse(userJson));
+    }
+  }
+}

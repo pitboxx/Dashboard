@@ -36,6 +36,17 @@ public class BoardColumnRequest
     public int Position { get; set; }
 }
 
+public class ReorderColumnsRequest
+{
+    public List<ColumnOrderItem> Columns { get; set; } = new();
+}
+
+public class ColumnOrderItem
+{
+    public int Id { get; set; }
+    public int Position { get; set; }
+}
+
 public class BoardColumnResponse
 {
     public int Id { get; set; }

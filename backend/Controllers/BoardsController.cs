@@ -90,7 +90,7 @@ public class BoardsController : ControllerBase
         var column = await _boardService.CreateColumnAsync(boardId, request, GetUserId());
         if (column == null)
             return NotFound(new { message = "Доска не найдена" });
-        return CreatedAtAction(nameof(GetBoard), new { boardId }, new { column });
+        return CreatedAtAction(nameof(GetBoard), new { boardId }, column);
     }
 
     /// <summary>
@@ -103,6 +103,18 @@ public class BoardsController : ControllerBase
         if (column == null)
             return NotFound(new { message = "Колонка не найдена" });
         return Ok(column);
+    }
+
+    /// <summary>
+    /// Изменить порядок колонок в доске
+    /// </summary>
+    [HttpPut("{boardId}/columns/reorder")]
+    public async Task<IActionResult> ReorderColumns(int boardId, [FromBody] ReorderColumnsRequest request)
+    {
+        var result = await _boardService.ReorderColumnsAsync(boardId, request, GetUserId());
+        if (!result)
+            return NotFound(new { message = "Доска не найдена" });
+        return Ok(new { message = "Порядок колонок изменён" });
     }
 
     /// <summary>

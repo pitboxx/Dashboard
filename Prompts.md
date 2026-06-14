@@ -81,3 +81,127 @@
   - Реализован метод SearchCardsAsync в BoardService с поиском по тексту, фильтрацией и сортировкой
   - Добавлен эндпоинт POST /api/boards/{boardId}/cards/search в BoardsController
 - Сборка проекта успешна (0 ошибок, 0 предупреждений)
+
+## 2026-06-13: Исправление входа через веб-интерфейс
+
+Не могу войти через веб-интерфейс как admin@board.com / Admin123
+
+### Проблема:
+Nginx в frontend/nginx.conf проксировал запросы с завершающим слешом в proxy_pass:
+```
+proxy_pass http://board-api:5000/;
+```
+Из-за этого префикс `/api` вырезался: `/api/auth/login` → `/auth/login` (404 Not Found).
+
+### Исправление:
+Убран завершающий слеш в proxy_pass:
+```
+proxy_pass http://board-api:5000;
+```
+Теперь `/api/auth/login` → `/api/auth/login` (200 OK).
+
+### Что сделано:
+1. Изменён frontend/nginx.conf — убран завершающий `/` в proxy_pass
+2. Выполнена пересборка Docker-образа: docker-compose build board-frontend
+3. Выполнен перезапуск контейнера: docker-compose up -d board-frontend
+
+## 2026-06-13: Добавление управления тегами в модальном окне карточки
+
+Как добавлять теги через webui?
+
+### Проблема:
+В модальном окне карточки теги только отображались, но не было UI для их выбора или создания.
+
+### Реализовано:
+1. **Выбор существующих тегов** — загрузка всех тегов через GET /api/boards/tags, отображение в виде кликабельных чипсов с цветом, toggle при клике
+2. **Создание новых тегов** — кнопка «+ Новый тег», форма с названием и color picker, создание через POST /api/boards/tags
+3. **Автосохранение** — при изменении тегов карточка сразу сохраняется через PUT /api/boards/cards/{id} с tagIds
+
+### Файлы:
+- frontend/src/app/components/card-modal/card-modal.component.ts — добавлены allTags, selectedTagIds, toggleTag(), createNewTag()
+
+## 2026-06-13: Обновление тегов в фильтре после создания
+
+Новые теги не выводятся в фильтре до перезагрузки страницы
+
+### Проблема:
+SearchFilterComponent загружал теги только в ngOnInit. После создания нового тега в модалке фильтр не обновлялся.
+
+### Исправление:
+1. SearchFilterComponent — вынес загрузку тегов в публичный метод loadTags()
+2. BoardDetailComponent — добавлен @ViewChild(SearchFilterComponent), в onCardUpdated() вызывается searchFilter?.loadTags()
+
+### Файлы:
+- frontend/src/app/components/search-filter/search-filter.component.ts
+- frontend/src/app/pages/board-detail/board-detail.component.ts
+
+## 2026-06-13: Frontend разработка Angular (Этап 5 из DEVELOPMENT_PLAN.md)
+
+Нужно выполнить этап 5 из DEVELOPMENT_PLAN.md
+
+### Выполнено:
+- **Установлены зависимости:** @angular/cdk, @microsoft/signalr, chart.js, marked
+- **Созданы модели данных** (models.ts) — все DTO, соответствующие бэкенду
+- **Созданы сервисы:**
+  - AuthService — регистрация, логин, управление токеном/пользователем через сигналы
+  - BoardService — все API запросы (доски, колонки, карточки, комментарии, теги, поиск)
+  - SignalRService — real-time подключение, уведомления CardMoved/CommentAdded/CardUpdated
+- **Создан JWT Interceptor** — автоматическая подстановка Bearer токена в запросы
+- **Создан AuthGuard** — защита маршрутов от неавторизованных пользователей
+- **Создан MarkdownPipe** — рендеринг Markdown в описании карточек
+- **Созданы страницы (Pages):**
+  - LoginComponent — страница входа с валидацией
+  - RegisterComponent — страница регистрации
+  - BoardsComponent — список досок с созданием новых
+  - BoardDetailComponent — канбан-доска с Drag-and-Drop (Angular CDK)
+  - ProfileComponent — страница профиля пользователя
+  - DashboardComponent — дашборд с аналитикой (Chart.js: графики по колонкам, приоритетам, временной шкале)
+- **Созданы компоненты:**
+  - BoardHeaderComponent — шапка доски (редактирование названия, участники, добавление участников)
+  - CardModalComponent — модальное окно карточки (просмотр/редактирование, Markdown, комментарии)
+  - ActivityLogComponent — лог активности доски
+  - SearchFilterComponent — поиск и фильтрация карточек
+- **Настроен роутинг** с guards для защищённых маршрутов
+- **Обновлён app.config** — добавлен HttpClient с interceptor
+- **Обновлён app.html** — навбар с навигацией
+- **Обновлены глобальные стили** (styles.css)
+- **Исправлена проблема с логином** — пароль админа изменён с Admin123! на Admin123, Docker образ пересобран
+- **Исправлены URL сервисов** — заменены абсолютные URL (http://localhost:5000) на относительные (/api) для работы через nginx proxy
+- Сборка проекта успешна (0 ошибок, 0 предупреждений)
+
+## 2026-06-14: Доработка функционала колонок и разграничение прав (Этап 5 из DEVELOPMENT_PLAN.md)
+
+Проверь функционал редактирования названий колонок и добавления колонок. Не видно в браузере от имени Администратор
+
+### Проблемы и исправления:
+
+1. **Не видно кнопок редактирования колонок**
+   - Кнопки (✏️, 🗑️, +) имели CSS `opacity: 0.4` и были видны только при наведении на заголовок колонки
+   - Исправлено: убрана opacity, кнопки всегда видимы
+
+2. **Не работало добавление колонки из-за неправильного ответа API**
+   - `CreateColumn` в BoardsController возвращал `new { column }` вместо прямого `column`
+   - Исправлено: убрана лишняя обёртка
+
+3. **Дублирующиеся Include в GetBoardByIdAsync**
+   - Два отдельных `.Include(b => b.Columns)` вызывали картезианское взрывание
+   - Исправлено: добавлен `.AsSplitQuery()`
+
+4. **Добавлена возможность менять порядок колонок drag-and-drop**
+   - Новый эндпоинт: `PUT /api/boards/{boardId}/columns/reorder`
+   - Новый метод: `ReorderColumnsAsync` в BoardService
+   - На фронтенде: `cdkDropList` на контейнере колонок, `cdkDrag` на каждой колонке, drag-handle `⠿`
+
+5. **Добавлено разграничение прав между Admin и User**
+   - Бэкенд: метод `IsAdminAsync()` в BoardService, проверка роли для всех методов изменения структуры
+   - Фронтенд: кнопки управления скрыты для User (редактирование/удаление колонок, удаление досок, управление участниками)
+   - Кнопка 🗑️ на странице списка досок скрыта для User
+
+### Файлы:
+- backend/Controllers/BoardsController.cs
+- backend/Services/BoardService.cs
+- backend/Models/DTOs/BoardDTOs.cs
+- frontend/src/app/pages/board-detail/board-detail.component.ts
+- frontend/src/app/pages/boards/boards.component.ts
+- frontend/src/app/components/board-header/board-header.component.ts
+- frontend/src/app/services/board.service.ts

@@ -18,6 +18,15 @@ public class BoardService
         _hubContext = hubContext;
     }
 
+    /// <summary>
+    /// Проверяет, имеет ли пользователь роль Admin (глобальная роль в системе)
+    /// </summary>
+    private async Task<bool> IsAdminAsync(int userId)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        return user?.Role == "Admin";
+    }
+
     // ==================== Boards ====================
 
     public async Task<List<BoardListResponse>> GetBoardsAsync(int userId)
@@ -50,6 +59,7 @@ public class BoardService
                         .ThenInclude(ct => ct.Tag)
             .Include(b => b.Members)
                 .ThenInclude(m => m.User)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == boardId);
 
         if (board == null || !board.Members.Any(m => m.UserId == userId))
@@ -104,6 +114,9 @@ public class BoardService
 
     public async Task<BoardResponse?> UpdateBoardAsync(int boardId, BoardRequest request, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return null;
+
         var board = await _context.Boards
             .Include(b => b.Members)
             .FirstOrDefaultAsync(b => b.Id == boardId);
@@ -129,6 +142,9 @@ public class BoardService
 
     public async Task<bool> DeleteBoardAsync(int boardId, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return false;
+
         var board = await _context.Boards
             .Include(b => b.Members)
             .FirstOrDefaultAsync(b => b.Id == boardId);
@@ -145,6 +161,9 @@ public class BoardService
 
     public async Task<BoardColumnResponse?> CreateColumnAsync(int boardId, BoardColumnRequest request, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return null;
+
         var board = await _context.Boards
             .Include(b => b.Members)
             .FirstOrDefaultAsync(b => b.Id == boardId);
@@ -175,6 +194,9 @@ public class BoardService
 
     public async Task<BoardColumnResponse?> UpdateColumnAsync(int columnId, BoardColumnRequest request, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return null;
+
         var column = await _context.BoardColumns
             .Include(c => c.Board)
                 .ThenInclude(b => b.Members)
@@ -190,8 +212,45 @@ public class BoardService
         return MapToColumnResponse(column);
     }
 
+    public async Task<bool> ReorderColumnsAsync(int boardId, ReorderColumnsRequest request, int userId)
+    {
+        if (!await IsAdminAsync(userId))
+            return false;
+
+        var board = await _context.Boards
+            .Include(b => b.Members)
+            .Include(b => b.Columns)
+            .FirstOrDefaultAsync(b => b.Id == boardId);
+
+        if (board == null || !board.Members.Any(m => m.UserId == userId))
+            return false;
+
+        foreach (var item in request.Columns)
+        {
+            var column = board.Columns.FirstOrDefault(c => c.Id == item.Id);
+            if (column != null)
+            {
+                column.Position = item.Position;
+            }
+        }
+
+        _context.ActivityLogs.Add(new ActivityLog
+        {
+            Action = $"Изменил порядок колонок в доске '{board.Title}'",
+            BoardId = boardId,
+            UserId = userId,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<bool> DeleteColumnAsync(int columnId, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return false;
+
         var column = await _context.BoardColumns
             .Include(c => c.Board)
                 .ThenInclude(b => b.Members)
@@ -532,6 +591,9 @@ public class BoardService
 
     public async Task<BoardMemberResponse?> AddMemberAsync(int boardId, AddMemberRequest request, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return null;
+
         var board = await _context.Boards
             .Include(b => b.Members)
             .FirstOrDefaultAsync(b => b.Id == boardId);
@@ -576,6 +638,9 @@ public class BoardService
 
     public async Task<bool> RemoveMemberAsync(int boardId, int memberUserId, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return false;
+
         var board = await _context.Boards
             .Include(b => b.Members)
             .FirstOrDefaultAsync(b => b.Id == boardId);
