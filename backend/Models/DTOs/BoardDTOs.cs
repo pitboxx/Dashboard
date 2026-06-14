@@ -197,6 +197,35 @@ public class CardUpdatedNotification
     public DateTime Timestamp { get; set; }
 }
 
+/// <summary>
+/// Уведомление об изменении колонки
+/// </summary>
+public class ColumnNotification
+{
+    public int ColumnId { get; set; }
+    public string ColumnTitle { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty; // "created", "updated", "deleted", "reordered"
+    public int BoardId { get; set; }
+    public int UserId { get; set; }
+    public string UserName { get; set; } = string.Empty;
+    public DateTime Timestamp { get; set; }
+}
+
+/// <summary>
+/// Уведомление об изменении участников доски
+/// </summary>
+public class MemberNotification
+{
+    public int MemberUserId { get; set; }
+    public string MemberName { get; set; } = string.Empty;
+    public string MemberEmail { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty; // "added", "removed"
+    public int BoardId { get; set; }
+    public int UserId { get; set; }
+    public string UserName { get; set; } = string.Empty;
+    public DateTime Timestamp { get; set; }
+}
+
 // ==================== Поиск и фильтрация ====================
 
 /// <summary>

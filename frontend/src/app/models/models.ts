@@ -213,3 +213,31 @@ export interface CardUpdatedNotification {
   userName: string;
   timestamp: string;
 }
+
+export interface ColumnNotification {
+  columnId: number;
+  columnTitle: string;
+  action: string;
+  boardId: number;
+  userId: number;
+  userName: string;
+  timestamp: string;
+}
+
+export interface MemberNotification {
+  memberUserId: number;
+  memberName: string;
+  memberEmail: string;
+  action: string;
+  boardId: number;
+  userId: number;
+  userName: string;
+  timestamp: string;
+}
+
+export interface ToastMessage {
+  id: number;
+  text: string;
+  type: 'info' | 'success' | 'warning';
+  timestamp: Date;
+}

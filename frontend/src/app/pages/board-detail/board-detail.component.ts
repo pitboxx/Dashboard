@@ -1,12 +1,13 @@
-import { Component, OnInit, OnDestroy, signal, inject, effect, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, NgZone, signal, inject, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CdkDragDrop, CdkDropList, CdkDrag, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
+import { Subscription } from 'rxjs';
 import { BoardService } from '../../services/board.service';
 import { SignalRService } from '../../services/signalr.service';
 import { AuthService } from '../../services/auth.service';
-import { BoardResponse, BoardColumnResponse, CardResponse, CardSearchRequest } from '../../models/models';
+import { BoardResponse, BoardColumnResponse, CardResponse, CardSearchRequest, ToastMessage } from '../../models/models';
 import { BoardHeaderComponent } from '../../components/board-header/board-header.component';
 import { ActivityLogComponent } from '../../components/activity-log/activity-log.component';
 import { SearchFilterComponent } from '../../components/search-filter/search-filter.component';
@@ -201,6 +202,18 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
           (close)="selectedCard.set(null)"
           (cardUpdated)="onCardUpdated($event)"
         />
+      }
+
+      <!-- Toast уведомления -->
+      @if (signalRService.toasts().length > 0) {
+        <div class="toast-container">
+          @for (toast of signalRService.toasts(); track toast.id) {
+            <div class="toast" [class]="toast.type">
+              <span class="toast-text">{{ toast.text }}</span>
+              <button class="toast-close" (click)="dismissToast(toast.id)">✕</button>
+            </div>
+          }
+        </div>
       }
     </div>
   `,
@@ -538,14 +551,73 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
       width: 400px;
       max-width: 90vw;
     }
+
+    /* Toast уведомления */
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      z-index: 2000;
+      max-width: 380px;
+    }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      font-size: 0.85rem;
+      animation: slideIn 0.3s ease-out;
+      color: white;
+    }
+    .toast.info {
+      background: #4a3aff;
+    }
+    .toast.success {
+      background: #2e7d32;
+    }
+    .toast.warning {
+      background: #e65100;
+    }
+    .toast-text {
+      flex: 1;
+      line-height: 1.3;
+    }
+    .toast-close {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,0.8);
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 0.1rem;
+      line-height: 1;
+    }
+    .toast-close:hover {
+      color: white;
+    }
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
   `]
 })
 export class BoardDetailComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private boardService = inject(BoardService);
-  private signalRService = inject(SignalRService);
+  protected signalRService = inject(SignalRService);
   protected authService = inject(AuthService);
   protected router = inject(Router);
+  private ngZone = inject(NgZone);
 
   isAdmin(): boolean {
     return this.authService.currentUser()?.role === 'Admin';
@@ -567,28 +639,14 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
   columnEditControl = signal<FormGroup | null>(null);
   showAddColumn = false;
 
+  private signalRSubscriptions: Subscription[] = [];
+
   constructor() {
     this.quickCardForm = this.fb.group({
       title: ['', [Validators.required, Validators.minLength(1)]]
     });
     this.columnForm = this.fb.group({
       title: ['', [Validators.required, Validators.minLength(1)]]
-    });
-    // Подписка на SignalR уведомления через effect
-    effect(() => {
-      if (this.signalRService.cardMoved()) {
-        this.loadBoard();
-      }
-    });
-    effect(() => {
-      if (this.signalRService.cardUpdated()) {
-        this.loadBoard();
-      }
-    });
-    effect(() => {
-      if (this.signalRService.commentAdded()) {
-        this.loadBoard();
-      }
     });
   }
 
@@ -601,11 +659,40 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.boardId = Number(this.route.snapshot.paramMap.get('id'));
     this.loadBoard();
-    this.signalRService.startConnection();
+
+    // Присоединяемся к группе доски для получения SignalR уведомлений.
+    // Метод joinBoard сам дождётся установки соединения, если оно ещё не готово.
+    this.signalRService.joinBoard(this.boardId);
+
+    // Подписываемся на SignalR уведомления через Subject (работает надёжнее effect)
+    let pendingReload: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleReload = () => {
+      if (pendingReload) clearTimeout(pendingReload);
+      pendingReload = setTimeout(() => {
+        pendingReload = null;
+        this.ngZone.run(() => this.loadBoard());
+      }, 300);
+    };
+
+    this.signalRSubscriptions.push(
+      this.signalRService.onCardMoved.subscribe(() => scheduleReload()),
+      this.signalRService.onCardUpdated.subscribe(() => scheduleReload()),
+      this.signalRService.onCommentAdded.subscribe(() => scheduleReload()),
+      this.signalRService.onColumnChanged.subscribe(() => scheduleReload()),
+      this.signalRService.onMemberChanged.subscribe(() => scheduleReload())
+    );
   }
 
   ngOnDestroy(): void {
     this.signalRService.leaveBoard(this.boardId);
+    // Отписываемся от всех подписок
+    this.signalRSubscriptions.forEach(s => s.unsubscribe());
+    this.signalRSubscriptions = [];
+  }
+
+  dismissToast(toastId: number): void {
+    this.signalRService.toasts.update(t => t.filter(toast => toast.id !== toastId));
   }
 
   loadBoard(): void {

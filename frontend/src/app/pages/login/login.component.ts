@@ -1,7 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
+import { SignalRService } from '../../services/signalr.service';
 
 @Component({
   selector: 'app-login',
@@ -203,6 +204,8 @@ export class LoginComponent {
   loading = signal(false);
   error = signal('');
 
+  private signalRService = inject(SignalRService);
+
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
@@ -229,6 +232,7 @@ export class LoginComponent {
 
     this.authService.login({ email, password }).subscribe({
       next: () => {
+        this.signalRService.startConnection();
         this.router.navigate(['/boards']);
       },
       error: (err) => {

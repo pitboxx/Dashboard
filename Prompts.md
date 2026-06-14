@@ -288,3 +288,35 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 ### Файлы:
 - frontend/public/favicon.ico (удалён)
 - frontend/src/index.html
+
+## 2026-06-14: Уведомления пользователей (SignalR) — real-time обновления
+
+Доавим уведомления пользователей (SignalR) Реализация уведомлений о перемещении карточек и новых комментариях в реальном времени (live-обновления для всех пользователей, открывших данную доску).
+
+### Реализовано:
+
+**Бэкенд (SignalR уведомления):**
+- Добавлены DTO уведомлений: `ColumnNotification`, `MemberNotification` в BoardDTOs.cs
+- SignalR уведомления для колонок: создание, обновление, удаление, изменение порядка
+- SignalR уведомления для участников: добавление, удаление
+- Все уведомления отправляются в группу доски (`board_{boardId}`)
+
+**Фронтенд (SignalR клиент):**
+- SignalRService: добавлены сигналы `columnChanged`, `memberChanged`, система toast-уведомлений с автоудалением через 5 секунд
+- BoardDetailComponent: toast-контейнер с анимацией, debounce перезагрузки доски при множественных уведомлениях
+- CardModalComponent: live-обновление комментариев и данных карточки при получении SignalR уведомлений
+- AppComponent: глобальный запуск SignalR подключения при инициализации (если пользователь авторизован)
+- LoginComponent/RegisterComponent: запуск SignalR после успешного входа/регистрации
+- nginx.conf: добавлен WebSocket proxy для `/hubs/` с поддержкой Upgrade заголовков
+
+### Файлы:
+- backend/Models/DTOs/BoardDTOs.cs
+- backend/Services/BoardService.cs
+- frontend/src/app/models/models.ts
+- frontend/src/app/services/signalr.service.ts
+- frontend/src/app/pages/board-detail/board-detail.component.ts
+- frontend/src/app/components/card-modal/card-modal.component.ts
+- frontend/src/app/app.ts
+- frontend/src/app/pages/login/login.component.ts
+- frontend/src/app/pages/register/register.component.ts
+- frontend/nginx.conf

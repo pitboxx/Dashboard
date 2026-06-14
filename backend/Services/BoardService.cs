@@ -189,6 +189,20 @@ public class BoardService
         });
 
         await _context.SaveChangesAsync();
+
+        // SignalR уведомление
+        var user = await _context.Users.FindAsync(userId);
+        await _hubContext.Clients.Group($"board_{boardId}").SendAsync("ColumnChanged", new ColumnNotification
+        {
+            ColumnId = column.Id,
+            ColumnTitle = column.Title,
+            Action = "created",
+            BoardId = boardId,
+            UserId = userId,
+            UserName = user?.FullName ?? "",
+            Timestamp = DateTime.UtcNow
+        });
+
         return MapToColumnResponse(column);
     }
 
@@ -209,6 +223,20 @@ public class BoardService
         column.Position = request.Position;
 
         await _context.SaveChangesAsync();
+
+        // SignalR уведомление
+        var user = await _context.Users.FindAsync(userId);
+        await _hubContext.Clients.Group($"board_{column.BoardId}").SendAsync("ColumnChanged", new ColumnNotification
+        {
+            ColumnId = column.Id,
+            ColumnTitle = column.Title,
+            Action = "updated",
+            BoardId = column.BoardId,
+            UserId = userId,
+            UserName = user?.FullName ?? "",
+            Timestamp = DateTime.UtcNow
+        });
+
         return MapToColumnResponse(column);
     }
 
@@ -243,6 +271,20 @@ public class BoardService
         });
 
         await _context.SaveChangesAsync();
+
+        // SignalR уведомление
+        var user = await _context.Users.FindAsync(userId);
+        await _hubContext.Clients.Group($"board_{boardId}").SendAsync("ColumnChanged", new ColumnNotification
+        {
+            ColumnId = 0,
+            ColumnTitle = "",
+            Action = "reordered",
+            BoardId = boardId,
+            UserId = userId,
+            UserName = user?.FullName ?? "",
+            Timestamp = DateTime.UtcNow
+        });
+
         return true;
     }
 
@@ -259,8 +301,25 @@ public class BoardService
         if (column == null || !column.Board.Members.Any(m => m.UserId == userId))
             return false;
 
+        var boardId = column.BoardId;
+        var columnTitle = column.Title;
+
         _context.BoardColumns.Remove(column);
         await _context.SaveChangesAsync();
+
+        // SignalR уведомление
+        var user = await _context.Users.FindAsync(userId);
+        await _hubContext.Clients.Group($"board_{boardId}").SendAsync("ColumnChanged", new ColumnNotification
+        {
+            ColumnId = columnId,
+            ColumnTitle = columnTitle,
+            Action = "deleted",
+            BoardId = boardId,
+            UserId = userId,
+            UserName = user?.FullName ?? "",
+            Timestamp = DateTime.UtcNow
+        });
+
         return true;
     }
 
@@ -627,6 +686,20 @@ public class BoardService
 
         await _context.SaveChangesAsync();
 
+        // SignalR уведомление
+        var currentUser = await _context.Users.FindAsync(userId);
+        await _hubContext.Clients.Group($"board_{boardId}").SendAsync("MemberChanged", new MemberNotification
+        {
+            MemberUserId = userToAdd.Id,
+            MemberName = userToAdd.FullName,
+            MemberEmail = userToAdd.Email,
+            Action = "added",
+            BoardId = boardId,
+            UserId = userId,
+            UserName = currentUser?.FullName ?? "",
+            Timestamp = DateTime.UtcNow
+        });
+
         return new BoardMemberResponse
         {
             UserId = userToAdd.Id,
@@ -652,8 +725,24 @@ public class BoardService
         if (member == null)
             return false;
 
+        var removedUser = await _context.Users.FindAsync(memberUserId);
         _context.BoardMembers.Remove(member);
         await _context.SaveChangesAsync();
+
+        // SignalR уведомление
+        var currentUser = await _context.Users.FindAsync(userId);
+        await _hubContext.Clients.Group($"board_{boardId}").SendAsync("MemberChanged", new MemberNotification
+        {
+            MemberUserId = memberUserId,
+            MemberName = removedUser?.FullName ?? "",
+            MemberEmail = removedUser?.Email ?? "",
+            Action = "removed",
+            BoardId = boardId,
+            UserId = userId,
+            UserName = currentUser?.FullName ?? "",
+            Timestamp = DateTime.UtcNow
+        });
+
         return true;
     }
 

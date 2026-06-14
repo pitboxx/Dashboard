@@ -1,7 +1,9 @@
-import { Component, Input, Output, EventEmitter, OnInit, signal, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, NgZone, signal, inject } from '@angular/core';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { BoardService } from '../../services/board.service';
+import { SignalRService } from '../../services/signalr.service';
 import { CardResponse, CommentResponse, TagResponse } from '../../models/models';
 import { MarkdownPipe } from '../../pipes/markdown.pipe';
 
@@ -523,12 +525,13 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
     }
   `]
 })
-export class CardModalComponent implements OnInit {
+export class CardModalComponent implements OnInit, OnDestroy {
   @Input({ required: true }) card!: CardResponse;
   @Output() close = new EventEmitter<void>();
   @Output() cardUpdated = new EventEmitter<CardResponse>();
 
   private boardService = inject(BoardService);
+  private signalRService = inject(SignalRService);
   private fb = inject(FormBuilder);
 
   cardForm: FormGroup;
@@ -545,6 +548,8 @@ export class CardModalComponent implements OnInit {
   newTagName = '';
   newTagColor = '#3B82F6';
   createTagError = signal('');
+
+  private signalRSubscriptions: Subscription[] = [];
 
   constructor() {
     this.cardForm = this.fb.group({
@@ -564,6 +569,37 @@ export class CardModalComponent implements OnInit {
     this.selectedTagIds.set(new Set(this.card.tags.map(t => t.id)));
     this.loadComments();
     this.loadTags();
+
+    // Подписываемся на SignalR уведомления через Subject
+    this.signalRSubscriptions.push(
+      this.signalRService.onCommentAdded.subscribe(notification => {
+        if (notification.cardId === this.card?.id) {
+          this.loadComments();
+        }
+      }),
+      this.signalRService.onCardUpdated.subscribe(notification => {
+        if (notification.cardId === this.card?.id && notification.action === 'updated') {
+          this.boardService.getCard(this.card.id).subscribe({
+            next: (updated) => {
+              this.card = updated;
+              this.cardForm.patchValue({
+                title: updated.title,
+                description: updated.description || '',
+                priority: updated.priority
+              });
+              this.editDueDate = updated.dueDate ? updated.dueDate.split('T')[0] : '';
+              this.selectedTagIds.set(new Set(updated.tags.map(t => t.id)));
+              this.cardUpdated.emit(updated);
+            }
+          });
+        }
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.signalRSubscriptions.forEach(s => s.unsubscribe());
+    this.signalRSubscriptions = [];
   }
 
   isFieldInvalid(field: string): boolean {
