@@ -59,6 +59,14 @@ export class AuthService {
     return this.http.put<void>(`${this.apiUrl}/users/${userId}`, data);
   }
 
+  updateUserPassword(userId: number, newPassword: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/users/${userId}/password`, { newPassword });
+  }
+
+  createUser(data: { fullName: string; email: string; password: string; role: string }): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/users`, data);
+  }
+
   logout(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.userKey);

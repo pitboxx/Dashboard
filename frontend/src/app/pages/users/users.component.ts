@@ -13,6 +13,7 @@ import { UserAdminResponse } from '../../models/models';
       <header class="users-header">
         <h1>Управление пользователями</h1>
         <span class="user-count">{{ totalCount() }}</span>
+        <button class="btn-create" (click)="showCreateModal.set(true)">+ Новый пользователь</button>
       </header>
 
       <div class="filters">
@@ -118,6 +119,9 @@ import { UserAdminResponse } from '../../models/models';
                       <button class="btn-action btn-edit" (click)="startEdit(user)" title="Редактировать">
                         ✏️
                       </button>
+                      <button class="btn-action btn-password" (click)="startChangePassword(user)" title="Сменить пароль">
+                        🔑
+                      </button>
                       @if (user.id !== currentUserId()) {
                         <button class="btn-action btn-delete" (click)="confirmDelete(user)" title="Удалить">
                           🗑️
@@ -175,6 +179,106 @@ import { UserAdminResponse } from '../../models/models';
           <div class="modal-actions">
             <button class="btn-cancel" (click)="showDeleteModal.set(false)">Отмена</button>
             <button class="btn-confirm-delete" (click)="deleteUser()">Удалить</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (showCreateModal()) {
+      <div class="modal-overlay" (click)="showCreateModal.set(false)">
+        <div class="modal modal-create" (click)="$event.stopPropagation()">
+          <h3>Новый пользователь</h3>
+          <div class="form-group">
+            <label for="createName">Имя</label>
+            <input
+              id="createName"
+              class="edit-input"
+              [class.invalid]="submitted() && createNameError()"
+              [(ngModel)]="createName"
+              placeholder="Введите имя"
+              (keyup.enter)="createUser()"
+              (input)="createNameError.set('')"
+            />
+            @if (submitted() && createNameError()) {
+              <p class="field-error">{{ createNameError() }}</p>
+            }
+          </div>
+          <div class="form-group">
+            <label for="createEmail">Email</label>
+            <input
+              id="createEmail"
+              class="edit-input"
+              [class.invalid]="submitted() && createEmailError()"
+              [(ngModel)]="createEmail"
+              placeholder="Введите email"
+              (keyup.enter)="createUser()"
+              (input)="createEmailError.set('')"
+            />
+            @if (submitted() && createEmailError()) {
+              <p class="field-error">{{ createEmailError() }}</p>
+            }
+          </div>
+          <div class="form-group">
+            <label for="createPassword">Пароль</label>
+            <input
+              id="createPassword"
+              class="edit-input"
+              [class.invalid]="submitted() && createPasswordError()"
+              type="password"
+              [(ngModel)]="createPassword"
+              placeholder="Введите пароль"
+              (keyup.enter)="createUser()"
+              (input)="createPasswordError.set('')"
+            />
+            @if (submitted() && createPasswordError()) {
+              <p class="field-error">{{ createPasswordError() }}</p>
+            }
+          </div>
+          <div class="form-group">
+            <label for="createRole">Роль</label>
+            <select id="createRole" class="edit-select" [(ngModel)]="createRole">
+              <option value="User">User</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+          @if (createError()) {
+            <p class="form-error">{{ createError() }}</p>
+          }
+          <div class="modal-actions">
+            <button class="btn-cancel" (click)="showCreateModal.set(false)">Отмена</button>
+            <button class="btn-confirm-create" (click)="createUser()">Создать</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (showPasswordModal()) {
+      <div class="modal-overlay" (click)="showPasswordModal.set(false)">
+        <div class="modal modal-create" (click)="$event.stopPropagation()">
+          <h3>Смена пароля</h3>
+          <p class="password-user-info">Пользователь: <strong>{{ passwordUser()?.fullName }}</strong> ({{ passwordUser()?.email }})</p>
+          <div class="form-group">
+            <label for="newPassword">Новый пароль</label>
+            <input
+              id="newPassword"
+              class="edit-input"
+              [class.invalid]="passwordSubmitted() && passwordError()"
+              type="password"
+              [(ngModel)]="newPassword"
+              placeholder="Введите новый пароль"
+              (keyup.enter)="changePassword()"
+              (input)="passwordError.set('')"
+            />
+            @if (passwordSubmitted() && passwordError()) {
+              <p class="field-error">{{ passwordError() }}</p>
+            }
+          </div>
+          @if (passwordServerError()) {
+            <p class="form-error">{{ passwordServerError() }}</p>
+          }
+          <div class="modal-actions">
+            <button class="btn-cancel" (click)="showPasswordModal.set(false)">Отмена</button>
+            <button class="btn-confirm-create" (click)="changePassword()">Сохранить</button>
           </div>
         </div>
       </div>
@@ -337,6 +441,10 @@ import { UserAdminResponse } from '../../models/models';
       background: #fff0f0;
       border-color: #ffcdd2;
     }
+    .btn-password:hover {
+      background: #fff8e1;
+      border-color: #ffe082;
+    }
     .text-muted {
       color: #ccc;
     }
@@ -455,6 +563,69 @@ import { UserAdminResponse } from '../../models/models';
     .btn-confirm-delete:hover {
       background: #b71c1c;
     }
+
+    /* Кнопка "Новый пользователь" */
+    .users-header .btn-create {
+      margin-left: auto;
+      padding: 0.5rem 1rem;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .users-header .btn-create:hover {
+      background: #5a6fd6;
+    }
+
+    /* Модальное окно создания пользователя */
+    .modal-create {
+      max-width: 460px;
+    }
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #444;
+    }
+    .password-user-info {
+      margin: 0 0 1rem;
+      color: #555;
+      font-size: 0.9rem;
+    }
+    .form-group .edit-input,
+    .form-group .edit-select {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .form-group .edit-input.invalid {
+      border-color: #d32f2f;
+      background: #fff5f5;
+    }
+    .field-error {
+      color: #d32f2f;
+      font-size: 0.8rem;
+      margin: 0.25rem 0 0;
+    }
+    .form-error {
+      color: #d32f2f;
+      font-size: 0.85rem;
+      margin: 0 0 0.5rem;
+    }
+    .btn-confirm-create {
+      background: #667eea;
+      color: white;
+    }
+    .btn-confirm-create:hover {
+      background: #5a6fd6;
+    }
   `]
 })
 export class UsersComponent implements OnInit {
@@ -467,6 +638,26 @@ export class UsersComponent implements OnInit {
   editName = '';
   editEmail = '';
   editRole = '';
+
+  // Создание нового пользователя
+  showCreateModal = signal(false);
+  submitted = signal(false);
+  createName = '';
+  createEmail = '';
+  createPassword = '';
+  createRole = 'User';
+  createError = signal('');
+  createNameError = signal('');
+  createEmailError = signal('');
+  createPasswordError = signal('');
+
+  // Смена пароля
+  showPasswordModal = signal(false);
+  passwordSubmitted = signal(false);
+  passwordUser = signal<UserAdminResponse | null>(null);
+  newPassword = '';
+  passwordError = signal('');
+  passwordServerError = signal('');
 
   currentUserId = signal<number | null>(null);
 
@@ -584,6 +775,99 @@ export class UsersComponent implements OnInit {
         this.showDeleteModal.set(false);
         this.deletingUser.set(null);
         this.loadUsers();
+      }
+    });
+  }
+
+  createUser(): void {
+    this.submitted.set(true);
+    this.createError.set('');
+    this.createNameError.set('');
+    this.createEmailError.set('');
+    this.createPasswordError.set('');
+
+    let valid = true;
+
+    if (!this.createName.trim()) {
+      this.createNameError.set('Имя обязательно');
+      valid = false;
+    }
+
+    if (!this.createEmail.trim()) {
+      this.createEmailError.set('Email обязателен');
+      valid = false;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.createEmail.trim())) {
+      this.createEmailError.set('Некорректный email');
+      valid = false;
+    }
+
+    if (!this.createPassword.trim()) {
+      this.createPasswordError.set('Пароль обязателен');
+      valid = false;
+    } else if (this.createPassword.trim().length < 6) {
+      this.createPasswordError.set('Пароль должен быть не менее 6 символов');
+      valid = false;
+    }
+
+    if (!valid) return;
+
+    this.authService.createUser({
+      fullName: this.createName.trim(),
+      email: this.createEmail.trim(),
+      password: this.createPassword,
+      role: this.createRole
+    }).subscribe({
+      next: () => {
+        this.showCreateModal.set(false);
+        this.submitted.set(false);
+        this.createName = '';
+        this.createEmail = '';
+        this.createPassword = '';
+        this.createRole = 'User';
+        this.loadUsers();
+      },
+      error: (err) => {
+        this.createError.set(err.error?.message || 'Ошибка при создании пользователя');
+      }
+    });
+  }
+
+  startChangePassword(user: UserAdminResponse): void {
+    this.passwordUser.set(user);
+    this.newPassword = '';
+    this.passwordError.set('');
+    this.passwordServerError.set('');
+    this.passwordSubmitted.set(false);
+    this.showPasswordModal.set(true);
+  }
+
+  changePassword(): void {
+    this.passwordSubmitted.set(true);
+    this.passwordError.set('');
+    this.passwordServerError.set('');
+
+    const user = this.passwordUser();
+    if (!user) return;
+
+    if (!this.newPassword.trim()) {
+      this.passwordError.set('Введите новый пароль');
+      return;
+    }
+
+    if (this.newPassword.trim().length < 6) {
+      this.passwordError.set('Пароль должен быть не менее 6 символов');
+      return;
+    }
+
+    this.authService.updateUserPassword(user.id, this.newPassword).subscribe({
+      next: () => {
+        this.showPasswordModal.set(false);
+        this.passwordUser.set(null);
+        this.newPassword = '';
+        this.passwordSubmitted.set(false);
+      },
+      error: (err) => {
+        this.passwordServerError.set(err.error?.message || 'Ошибка при смене пароля');
       }
     });
   }

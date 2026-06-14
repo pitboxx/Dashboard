@@ -126,4 +126,32 @@ public class AuthController : ControllerBase
 
         return Ok(new { message = "Данные пользователя обновлены" });
     }
+
+    /// <summary>
+    /// Обновление пароля пользователя (только для Admin)
+    /// </summary>
+    [HttpPut("users/{userId}/password")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateUserPassword(int userId, [FromBody] UpdateUserPasswordRequest request)
+    {
+        var (success, error) = await _authService.UpdateUserPasswordAsync(userId, request.NewPassword);
+        if (!success)
+            return BadRequest(new { message = error });
+
+        return Ok(new { message = "Пароль обновлён" });
+    }
+
+    /// <summary>
+    /// Создание нового пользователя (только для Admin)
+    /// </summary>
+    [HttpPost("users")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
+    {
+        var (success, error) = await _authService.CreateUserAsync(request);
+        if (!success)
+            return BadRequest(new { message = error });
+
+        return Ok(new { message = "Пользователь создан" });
+    }
 }

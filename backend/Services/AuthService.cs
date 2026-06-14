@@ -227,4 +227,59 @@ public class AuthService
         await _context.SaveChangesAsync();
         return (true, null);
     }
+
+    /// <summary>
+    /// Обновление пароля пользователя (только для Admin)
+    /// </summary>
+    public async Task<(bool Success, string? Error)> UpdateUserPasswordAsync(int userId, string newPassword)
+    {
+        if (string.IsNullOrWhiteSpace(newPassword))
+            return (false, "Пароль не может быть пустым");
+
+        if (newPassword.Length < 6)
+            return (false, "Пароль должен быть не менее 6 символов");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return (false, "Пользователь не найден");
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        await _context.SaveChangesAsync();
+        return (true, null);
+    }
+
+    /// <summary>
+    /// Создание нового пользователя администратором
+    /// </summary>
+    public async Task<(bool Success, string? Error)> CreateUserAsync(CreateUserRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.FullName))
+            return (false, "Имя не может быть пустым");
+
+        if (string.IsNullOrWhiteSpace(request.Email))
+            return (false, "Email не может быть пустым");
+
+        if (string.IsNullOrWhiteSpace(request.Password))
+            return (false, "Пароль не может быть пустым");
+
+        if (request.Role != "Admin" && request.Role != "User")
+            return (false, "Роль должна быть 'Admin' или 'User'");
+
+        // Проверка уникальности email
+        if (await _context.Users.AnyAsync(u => u.Email == request.Email))
+            return (false, "Пользователь с таким email уже существует");
+
+        var user = new User
+        {
+            FullName = request.FullName,
+            Email = request.Email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            Role = request.Role,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+        return (true, null);
+    }
 }

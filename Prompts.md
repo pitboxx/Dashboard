@@ -392,3 +392,66 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 - frontend/src/app/services/board.service.ts
 - frontend/src/app/pages/users/users.component.ts
 - frontend/src/app/components/card-modal/card-modal.component.ts
+
+## 2026-06-14: Функция "Новый пользователь" на странице пользователей
+
+Добавь функцию "Новый пользователь". На странице пользователей (только для администратора).
+
+### Реализовано:
+
+**Бэкенд:**
+- Добавлен DTO `CreateUserRequest` (FullName, Email, Password, Role) в AuthDTOs.cs
+- Добавлен метод `CreateUserAsync()` в AuthService — создаёт пользователя с проверкой уникальности email, валидацией полей и хешированием пароля
+- Добавлен эндпоинт `POST /api/auth/users` (только Admin) в AuthController
+
+**Фронтенд:**
+- Добавлен метод `createUser()` в AuthService
+- Кнопка **"+ Новый пользователь"** в шапке страницы UsersComponent
+- Модальное окно с формой: Имя, Email, Пароль, Роль (User/Admin)
+- Валидация полей и отображение ошибок
+- После создания — перезагрузка списка
+
+### Файлы:
+- backend/Models/DTOs/AuthDTOs.cs
+- backend/Services/AuthService.cs
+- backend/Controllers/AuthController.cs
+- frontend/src/app/services/auth.service.ts
+- frontend/src/app/pages/users/users.component.ts
+
+## 2026-06-14: Валидация полей на форме создания пользователя
+
+На форме создания пользователей незаполненные поля не подсвечиваются красным. Также не производится валидация e-mail. Исправь это и перезапусти контейнер.
+
+### Реализовано:
+1. **Визуальная подсветка ошибок** — незаполненные поля подсвечиваются красной рамкой и розовым фоном после нажатия "Создать"
+2. **Валидация email** — добавлена проверка через регулярное выражение
+3. **Полевые ошибки** — для каждого поля (Имя, Email, Пароль) выводится своё сообщение об ошибке
+4. **Сброс ошибок при вводе** — при вводе текста в поле ошибка для этого поля сразу исчезает
+
+### Файлы:
+- frontend/src/app/pages/users/users.component.ts
+
+## 2026-06-14: Смена пароля пользователя администратором
+
+Добавь возможность администратору изменить пароль пользователя
+
+### Реализовано:
+
+**Бэкенд:**
+- Добавлен DTO `UpdateUserPasswordRequest` с полем NewPassword в AuthDTOs.cs
+- Добавлен метод `UpdateUserPasswordAsync()` в AuthService — проверяет длину пароля (≥6 символов) и хеширует новый пароль через BCrypt
+- Добавлен эндпоинт `PUT /api/auth/users/{userId}/password` (только Admin) в AuthController
+
+**Фронтенд:**
+- Добавлен метод `updateUserPassword(userId, newPassword)` в AuthService
+- В колонке "Действия" добавлена кнопка **🔑** (сменить пароль) для каждого пользователя
+- Модальное окно с полем "Новый пароль", валидацией (не пустой, ≥6 символов), подсветкой ошибок
+- Отображается информация о пользователе: имя и email
+- После успешной смены пароля модалка закрывается
+
+### Файлы:
+- backend/Models/DTOs/AuthDTOs.cs
+- backend/Services/AuthService.cs
+- backend/Controllers/AuthController.cs
+- frontend/src/app/services/auth.service.ts
+- frontend/src/app/pages/users/users.component.ts
