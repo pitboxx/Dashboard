@@ -295,6 +295,7 @@ import { UserAdminResponse } from '../../models/models';
       align-items: center;
       gap: 0.75rem;
       margin-bottom: 1rem;
+      flex-wrap: wrap;
     }
     .users-header h1 {
       margin: 0;
@@ -516,6 +517,7 @@ import { UserAdminResponse } from '../../models/models';
       align-items: center;
       justify-content: center;
       z-index: 100;
+      padding: 1rem;
     }
     .modal {
       background: white;
@@ -576,6 +578,7 @@ import { UserAdminResponse } from '../../models/models';
       font-size: 0.85rem;
       font-weight: 600;
       transition: background 0.2s;
+      white-space: nowrap;
     }
     .users-header .btn-create:hover {
       background: #5a6fd6;
@@ -625,6 +628,104 @@ import { UserAdminResponse } from '../../models/models';
     }
     .btn-confirm-create:hover {
       background: #5a6fd6;
+    }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 768px) {
+      .users-page {
+        padding: 1.5rem 0.75rem;
+      }
+      .users-header h1 {
+        font-size: 1.3rem;
+      }
+      .users-header .btn-create {
+        font-size: 0.78rem;
+        padding: 0.4rem 0.7rem;
+      }
+      .users-table th,
+      .users-table td {
+        padding: 0.6rem 0.6rem;
+        font-size: 0.8rem;
+      }
+      .edit-input {
+        min-width: 100px;
+        font-size: 0.78rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .users-page {
+        padding: 1rem 0.5rem;
+      }
+      .users-header {
+        gap: 0.5rem;
+      }
+      .users-header h1 {
+        font-size: 1.1rem;
+      }
+      .users-header .btn-create {
+        font-size: 0.72rem;
+        padding: 0.35rem 0.5rem;
+      }
+      .filters {
+        gap: 0.3rem;
+      }
+      .btn-page-size {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.72rem;
+      }
+      .users-table-wrapper {
+        border-radius: 8px;
+      }
+      .users-table th,
+      .users-table td {
+        padding: 0.5rem 0.4rem;
+        font-size: 0.75rem;
+      }
+      .cell-id {
+        width: 24px;
+        font-size: 0.7rem;
+      }
+      .cell-actions {
+        gap: 0.2rem;
+      }
+      .btn-action {
+        padding: 0.2rem 0.35rem;
+        font-size: 0.75rem;
+      }
+      .edit-input {
+        min-width: 80px;
+        padding: 0.25rem 0.35rem;
+        font-size: 0.72rem;
+      }
+      .edit-select {
+        padding: 0.25rem 0.35rem;
+        font-size: 0.72rem;
+      }
+      .pagination {
+        gap: 0.3rem;
+        margin-top: 1rem;
+      }
+      .btn-page {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.75rem;
+      }
+      .btn-page-num {
+        width: 30px;
+        height: 30px;
+        font-size: 0.75rem;
+      }
+      .modal {
+        padding: 1.25rem;
+        width: 95%;
+      }
+      .modal-actions {
+        gap: 0.5rem;
+      }
+      .modal-actions button {
+        padding: 0.5rem 0.85rem;
+        font-size: 0.8rem;
+      }
     }
   `]
 })

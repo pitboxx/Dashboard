@@ -185,6 +185,7 @@ import { SignalRService } from '../../services/signalr.service';
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
+      min-height: 48px;
     }
     .btn-primary:hover:not(:disabled) {
       background: #3b2edf;
@@ -216,6 +217,39 @@ import { SignalRService } from '../../services/signalr.service';
     }
     .auth-footer a:hover {
       text-decoration: underline;
+    }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 480px) {
+      .auth-card {
+        padding: 1.5rem;
+      }
+      .auth-header h1 {
+        font-size: 1.6rem;
+      }
+      .auth-header {
+        margin-bottom: 1.5rem;
+      }
+      .auth-form {
+        gap: 1rem;
+      }
+      .form-group input {
+        padding: 0.7rem 0.85rem;
+        font-size: 16px; /* Предотвращает зум на iOS */
+      }
+      .btn-primary {
+        padding: 0.75rem;
+        font-size: 0.95rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .auth-card {
+        padding: 1.25rem;
+      }
+      .auth-header h1 {
+        font-size: 1.4rem;
+      }
     }
   `]
 })

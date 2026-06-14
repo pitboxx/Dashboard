@@ -137,7 +137,7 @@ import { ActivityLogResponse } from '../../models/models';
       background: white;
       border-radius: 12px;
       box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-      overflow: hidden;
+      overflow-x: auto;
     }
     .activity-table {
       width: 100%;
@@ -257,6 +257,90 @@ import { ActivityLogResponse } from '../../models/models';
       margin-top: 0.75rem;
       font-size: 0.8rem;
       color: #aaa;
+    }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 768px) {
+      .activity-page {
+        padding: 1.5rem 0.75rem;
+      }
+      .page-header h1 {
+        font-size: 1.2rem;
+      }
+      .activity-table th,
+      .activity-table td {
+        padding: 0.6rem 0.6rem;
+        font-size: 0.78rem;
+      }
+      .cell-time {
+        width: 110px;
+        font-size: 0.75rem;
+      }
+      .cell-user {
+        width: 140px;
+      }
+      .cell-action {
+        min-width: 140px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .activity-page {
+        padding: 1rem 0.5rem;
+      }
+      .page-header h1 {
+        font-size: 1rem;
+      }
+      .subtitle {
+        font-size: 0.8rem;
+      }
+      .filters {
+        gap: 0.3rem;
+      }
+      .btn-page-size {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.72rem;
+      }
+      .activity-table-wrapper {
+        border-radius: 8px;
+      }
+      .activity-table th,
+      .activity-table td {
+        padding: 0.45rem 0.4rem;
+        font-size: 0.72rem;
+      }
+      .cell-time {
+        width: 90px;
+        font-size: 0.7rem;
+      }
+      .cell-user {
+        width: 110px;
+        gap: 0.3rem;
+      }
+      .user-avatar {
+        width: 22px;
+        height: 22px;
+        font-size: 0.55rem;
+      }
+      .cell-action {
+        min-width: 110px;
+      }
+      .cell-board {
+        width: 70px;
+      }
+      .pagination {
+        gap: 0.3rem;
+        margin-top: 1rem;
+      }
+      .btn-page {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.75rem;
+      }
+      .btn-page-num {
+        width: 30px;
+        height: 30px;
+        font-size: 0.75rem;
+      }
     }
   `]
 })

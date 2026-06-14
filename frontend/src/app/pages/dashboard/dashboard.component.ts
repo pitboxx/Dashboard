@@ -148,6 +148,76 @@ Chart.register(...registerables);
     .chart-card.full-width .chart-container {
       height: 300px;
     }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 768px) {
+      .dashboard-page {
+        padding: 1.5rem 0.75rem;
+      }
+      .dashboard-header h1 {
+        font-size: 1.2rem;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+      }
+      .stat-value {
+        font-size: 2rem;
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+      }
+      .chart-container {
+        height: 200px;
+      }
+      .chart-card.full-width .chart-container {
+        height: 220px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .dashboard-page {
+        padding: 1rem 0.6rem;
+      }
+      .dashboard-header {
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      .dashboard-header h1 {
+        font-size: 1rem;
+      }
+      .btn-back {
+        font-size: 0.85rem;
+        padding: 0.35rem;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.5rem;
+      }
+      .stat-card {
+        padding: 1rem;
+      }
+      .stat-value {
+        font-size: 1.6rem;
+      }
+      .stat-label {
+        font-size: 0.75rem;
+      }
+      .chart-card {
+        padding: 0.85rem;
+      }
+      .chart-card h3 {
+        font-size: 0.85rem;
+        margin-bottom: 0.5rem;
+      }
+      .chart-container {
+        height: 180px;
+      }
+      .chart-card.full-width .chart-container {
+        height: 200px;
+      }
+    }
   `]
 })
 export class DashboardComponent implements OnInit, OnDestroy {

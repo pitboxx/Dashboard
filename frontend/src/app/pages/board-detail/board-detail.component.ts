@@ -609,6 +609,83 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
         opacity: 1;
       }
     }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 768px) {
+      .board-detail {
+        padding: 0.75rem 0.75rem;
+      }
+      .board-top-bar {
+        margin-bottom: 0.5rem;
+      }
+      .btn-back, .btn-dashboard {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.5rem;
+      }
+      .column {
+        width: 260px;
+        min-width: 260px;
+        max-width: 260px;
+      }
+      .column-add-form {
+        width: 260px;
+        min-width: 260px;
+        max-width: 260px;
+      }
+      .activity-container {
+        width: 90vw;
+        max-width: 400px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .board-detail {
+        padding: 0.5rem 0.5rem;
+      }
+      .board-top-bar {
+        margin-bottom: 0.4rem;
+      }
+      .btn-back, .btn-dashboard {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.4rem;
+      }
+      .board-columns {
+        gap: 0.75rem;
+        padding: 0.3rem 0;
+      }
+      .column {
+        width: 85vw;
+        min-width: 85vw;
+        max-width: 85vw;
+      }
+      .column-add-form {
+        width: 85vw;
+        min-width: 85vw;
+        max-width: 85vw;
+      }
+      .column-header {
+        padding: 0.65rem 0.75rem;
+      }
+      .column-header h3 {
+        font-size: 0.85rem;
+      }
+      .card-body {
+        padding: 0.5rem 0.6rem;
+      }
+      .card-body h4 {
+        font-size: 0.85rem;
+      }
+      .toast-container {
+        bottom: 0.75rem;
+        right: 0.75rem;
+        left: 0.75rem;
+        max-width: none;
+      }
+      .activity-container {
+        width: 95vw;
+        max-width: 95vw;
+      }
+    }
   `]
 })
 export class BoardDetailComponent implements OnInit, OnDestroy {

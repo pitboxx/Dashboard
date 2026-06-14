@@ -92,6 +92,7 @@ import { TagResponse, CardSearchRequest } from '../../models/models';
       cursor: pointer;
       font-size: 0.85rem;
       font-weight: 500;
+      white-space: nowrap;
     }
     .btn-clear {
       padding: 0.6rem 1rem;
@@ -101,6 +102,7 @@ import { TagResponse, CardSearchRequest } from '../../models/models';
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.85rem;
+      white-space: nowrap;
     }
     .filters-row {
       display: flex;
@@ -134,6 +136,32 @@ import { TagResponse, CardSearchRequest } from '../../models/models';
     }
     .tag-btn.active {
       font-weight: 700;
+    }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 480px) {
+      .search-input {
+        padding: 0.5rem 0.6rem;
+        font-size: 16px; /* Предотвращает зум на iOS */
+      }
+      .btn-filter, .btn-clear {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.78rem;
+      }
+      .filters-row {
+        padding: 0.5rem;
+        gap: 0.4rem;
+      }
+      .filters-row select {
+        padding: 0.4rem 0.5rem;
+        font-size: 0.78rem;
+        flex: 1;
+        min-width: 0;
+      }
+      .tag-btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.72rem;
+      }
     }
   `]
 })

@@ -100,6 +100,34 @@ import { ActivityLogResponse } from '../../models/models';
       color: #aaa;
       padding: 2rem;
     }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 480px) {
+      .activity-panel {
+        max-height: 70vh;
+      }
+      .panel-header {
+        padding: 0.75rem 1rem;
+      }
+      .panel-header h3 {
+        font-size: 0.9rem;
+      }
+      .activity-list {
+        padding: 0.5rem;
+      }
+      .activity-item {
+        gap: 0.5rem;
+        padding: 0.4rem;
+      }
+      .activity-avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 0.6rem;
+      }
+      .activity-content p {
+        font-size: 0.8rem;
+      }
+    }
   `]
 })
 export class ActivityLogComponent implements OnInit {

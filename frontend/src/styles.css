@@ -50,3 +50,30 @@ a {
 a:hover {
   text-decoration: underline;
 }
+
+/* CSS-переменные для адаптивности */
+:root {
+  --page-padding-desktop: 2rem;
+  --page-padding-mobile: 1rem;
+  --card-padding-desktop: 2.5rem;
+  --card-padding-mobile: 1.5rem;
+  --font-size-h1-desktop: 2rem;
+  --font-size-h1-mobile: 1.5rem;
+  --font-size-h2-desktop: 1.8rem;
+  --font-size-h2-mobile: 1.4rem;
+  --border-radius-card: 16px;
+  --border-radius-sm: 10px;
+}
+
+/* Адаптивные медиа-запросы */
+@media (max-width: 480px) {
+  html, body {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 360px) {
+  html, body {
+    font-size: 14px;
+  }
+}

@@ -270,6 +270,72 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
       color: #d32f2f;
       width: 100%;
     }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 768px) {
+      .board-title-section h1 {
+        font-size: 1.3rem;
+      }
+      .title-edit input {
+        font-size: 1.1rem;
+        min-width: 180px;
+      }
+      .member-avatar {
+        width: 30px;
+        height: 30px;
+        font-size: 0.65rem;
+      }
+      .btn-icon {
+        padding: 0.35rem 0.5rem;
+        font-size: 1rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .board-header {
+        gap: 0.5rem;
+      }
+      .board-title-section h1 {
+        font-size: 1.1rem;
+      }
+      .board-desc {
+        font-size: 0.8rem;
+      }
+      .title-edit input {
+        font-size: 1rem;
+        min-width: 140px;
+        padding: 0.3rem 0.4rem;
+      }
+      .board-actions {
+        gap: 0.3rem;
+      }
+      .member-avatar {
+        width: 26px;
+        height: 26px;
+        font-size: 0.6rem;
+        margin-left: -4px;
+        border-width: 1.5px;
+      }
+      .btn-icon {
+        padding: 0.3rem 0.4rem;
+        font-size: 0.9rem;
+      }
+      .add-member-form {
+        padding: 0.5rem;
+        gap: 0.4rem;
+      }
+      .add-member-input-wrapper {
+        min-width: 140px;
+      }
+      .add-member-input-wrapper input {
+        padding: 0.4rem 0.5rem;
+        font-size: 16px; /* Предотвращает зум на iOS */
+      }
+      .add-member-form button {
+        padding: 0.4rem 0.6rem;
+        font-size: 0.78rem;
+      }
+    }
   `]
 })
 export class BoardHeaderComponent {

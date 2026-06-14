@@ -130,6 +130,35 @@ import { AuthService } from '../../services/auth.service';
     .btn-logout:hover {
       background: #ffe0e0;
     }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 480px) {
+      .profile-page {
+        padding: 1.5rem 0.75rem;
+      }
+      .profile-header h1 {
+        font-size: 1.2rem;
+      }
+      .profile-card {
+        padding: 1.25rem;
+        gap: 1.25rem;
+      }
+      .avatar {
+        width: 64px;
+        height: 64px;
+        font-size: 1.4rem;
+      }
+      .info-row {
+        padding: 0.6rem 0.75rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+      }
+      .btn-logout {
+        padding: 0.7rem;
+        font-size: 0.9rem;
+      }
+    }
   `]
 })
 export class ProfileComponent {

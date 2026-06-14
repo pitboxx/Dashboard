@@ -136,6 +136,7 @@ import { BoardListResponse } from '../../models/models';
       font-size: 0.9rem;
       cursor: pointer;
       transition: transform 0.2s;
+      flex-shrink: 0;
     }
     .btn-profile:hover {
       transform: scale(1.05);
@@ -150,6 +151,7 @@ import { BoardListResponse } from '../../models/models';
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s;
+      white-space: nowrap;
     }
     .btn-create:hover {
       background: #3b2edf;
@@ -300,6 +302,78 @@ import { BoardListResponse } from '../../models/models';
     .board-date {
       font-size: 0.8rem;
       color: #aaa;
+    }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 768px) {
+      .boards-page {
+        padding: 1.5rem 0.75rem;
+      }
+      .boards-header {
+        margin-bottom: 1.25rem;
+        gap: 0.75rem;
+      }
+      .header-left h1 {
+        font-size: 1.4rem;
+      }
+      .boards-grid {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 1rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .boards-page {
+        padding: 1rem 0.6rem;
+      }
+      .boards-header {
+        margin-bottom: 1rem;
+        gap: 0.5rem;
+      }
+      .header-left h1 {
+        font-size: 1.2rem;
+      }
+      .header-right {
+        gap: 0.5rem;
+      }
+      .btn-create {
+        padding: 0.5rem 0.85rem;
+        font-size: 0.8rem;
+      }
+      .btn-profile {
+        width: 36px;
+        height: 36px;
+        font-size: 0.8rem;
+      }
+      .boards-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+      }
+      .board-content {
+        padding: 1rem;
+      }
+      .board-content h3 {
+        font-size: 1rem;
+      }
+      .board-meta {
+        flex-direction: column;
+        gap: 0.3rem;
+      }
+      .empty-state {
+        padding: 2.5rem 1rem;
+      }
+      .empty-icon {
+        font-size: 3rem;
+      }
+      .create-form {
+        padding: 1rem;
+      }
+      /* Кнопка удаления всегда видна на мобильных */
+      .btn-delete-board {
+        opacity: 1;
+        top: 0.5rem;
+        right: 0.5rem;
+      }
     }
   `]
 })

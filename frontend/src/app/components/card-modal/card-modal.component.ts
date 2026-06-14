@@ -574,6 +574,90 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
       opacity: 0.5;
       cursor: not-allowed;
     }
+
+    /* Адаптация для мобильных */
+    @media (max-width: 768px) {
+      .modal-overlay {
+        padding: 1rem 0.75rem;
+      }
+      .modal-content {
+        margin-top: 1rem;
+      }
+      .modal-header {
+        padding: 1rem 1.25rem;
+      }
+      .modal-body {
+        padding: 1.25rem;
+        gap: 1rem;
+      }
+      .comments-list {
+        max-height: 250px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .modal-overlay {
+        padding: 0.5rem;
+        align-items: flex-start;
+      }
+      .modal-content {
+        margin-top: 0.5rem;
+        border-radius: 12px;
+      }
+      .modal-header {
+        padding: 0.85rem 1rem;
+      }
+      .modal-body {
+        padding: 1rem;
+        gap: 0.85rem;
+      }
+      .field input, .field select, .field textarea {
+        padding: 0.55rem 0.6rem;
+        font-size: 16px; /* Предотвращает зум на iOS */
+      }
+      .field textarea {
+        min-height: 80px;
+      }
+      .tag-chip {
+        padding: 0.3rem 0.55rem;
+        font-size: 0.75rem;
+      }
+      .create-tag-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .color-picker-row {
+        width: 100%;
+      }
+      .btn-create-tag {
+        width: 100%;
+        text-align: center;
+      }
+      .meta-info {
+        padding: 0.75rem;
+      }
+      .meta-row {
+        font-size: 0.8rem;
+      }
+      .comments-list {
+        max-height: 200px;
+      }
+      .comment {
+        padding: 0.6rem;
+      }
+      .comment-header {
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+      .comment-form input {
+        padding: 0.55rem 0.6rem;
+        font-size: 16px;
+      }
+      .comment-form button {
+        padding: 0.55rem 0.75rem;
+        font-size: 1rem;
+      }
+    }
   `]
 })
 export class CardModalComponent implements OnInit, OnDestroy {

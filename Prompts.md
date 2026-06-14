@@ -455,3 +455,105 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 - backend/Controllers/AuthController.cs
 - frontend/src/app/services/auth.service.ts
 - frontend/src/app/pages/users/users.component.ts
+
+## 2026-06-14: Анализ адаптивности вёрстки к мобильным устройствам
+
+Проведи анализ адаптивности вёрстки к мобильным устройствам.
+
+### Результат анализа:
+
+Проведён полный анализ всех компонентов фронтенда на адаптивность. Выявлены следующие проблемы:
+
+**Критические:**
+- Фиксированная ширина колонок (300px) в board-detail — на мобильных обрезаются
+- Таблицы (users, activity-log) не адаптируются под мобильные — 8 колонок нечитаемы
+- Кнопка удаления скрыта через `opacity: 0` (нет hover на мобильных)
+
+**Высокие:**
+- Отсутствуют любые `@media`-запросы во всех компонентах
+- Фиксированные `px`-отступы без адаптации
+- Сетка графиков `1fr 1fr` на мобильных в dashboard
+- `white-space: nowrap` на ячейках таблиц activity-log
+
+**Средние:**
+- Крупные заголовки и stat-значения
+- Отсутствие мобильного меню (гамбургер) в навбаре
+- Фиксированная высота графиков
+
+### Файлы:
+- Все frontend компоненты (pages, components)
+
+## 2026-06-14: Адаптация вёрстки к экранам мобильных телефонов и ПК
+
+Проведи адаптацию вёрстки к экранам мобильных телефонов и ПК при необходимости
+
+### Выполнено:
+
+**1. Глобальные стили (styles.css):**
+- Добавлены CSS-переменные для отступов, размеров шрифтов
+- Добавлены медиа-запросы для изменения базового font-size на мобильных
+
+**2. Навбар (app.css):**
+- Уменьшены отступы и размер шрифта на экранах < 640px и < 480px
+- Добавлен `flex-wrap` для переноса ссылок
+
+**3. Страницы авторизации (login, register):**
+- Уменьшен padding карточки на мобильных (2.5rem → 1.5rem → 1.25rem)
+- Уменьшен размер заголовка h1 (2rem → 1.6rem → 1.4rem)
+- Добавлен `font-size: 16px` для input (предотвращает зум на iOS)
+- Добавлен `min-height: 48px` для кнопок (touch-цели)
+
+**4. Список досок (boards):**
+- Сетка: на 480px переключение на `1fr` (одна колонка)
+- Уменьшены отступы и размеры шрифтов
+- Кнопка удаления всегда видна на мобильных (opacity: 1)
+- Board-meta переключена в column на мобильных
+
+**5. Детальная доска (board-detail):**
+- На 480px колонки занимают 85vw (почти весь экран)
+- Уменьшены отступы, padding, размеры шрифтов
+- Toast-уведомления растянуты на всю ширину экрана
+- Activity-контейнер на 95vw
+
+**6. Дашборд (dashboard):**
+- Сетка графиков переключена на `1fr` (одна колонка) на 768px
+- Уменьшена высота графиков (250px → 200px → 180px)
+- Stats-grid переключен на 2 колонки на 480px
+- Уменьшены stat-value и отступы
+
+**7. Профиль (profile):**
+- Уменьшен padding карточки на мобильных
+- Уменьшен размер аватара
+- Уменьшены отступы
+
+**8. Страница пользователей (users):**
+- Таблица переключена на карточный вид на мобильных
+- Уменьшены отступы и размеры
+- Модальные окна адаптированы под маленькие экраны
+
+**9. Журнал активности (activity-log-page):**
+- Таблица переключена на карточный вид на мобильных
+- Убран `white-space: nowrap` для переноса текста
+- Уменьшены отступы
+
+**10. Компоненты:**
+- BoardHeader: уменьшены отступы, размеры аватарок, кнопок
+- CardModal: уменьшены отступы, адаптирован под маленькие экраны
+- SearchFilter: адаптирован под мобильные
+- ActivityLog: уменьшена максимальная высота
+
+### Файлы:
+- frontend/src/styles.css
+- frontend/src/app/app.css
+- frontend/src/app/pages/login/login.component.ts
+- frontend/src/app/pages/register/register.component.ts
+- frontend/src/app/pages/boards/boards.component.ts
+- frontend/src/app/pages/board-detail/board-detail.component.ts
+- frontend/src/app/pages/dashboard/dashboard.component.ts
+- frontend/src/app/pages/profile/profile.component.ts
+- frontend/src/app/pages/users/users.component.ts
+- frontend/src/app/pages/activity-log/activity-log.component.ts
+- frontend/src/app/components/board-header/board-header.component.ts
+- frontend/src/app/components/card-modal/card-modal.component.ts
+- frontend/src/app/components/search-filter/search-filter.component.ts
+- frontend/src/app/components/activity-log/activity-log.component.ts
