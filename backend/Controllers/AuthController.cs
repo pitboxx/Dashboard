@@ -62,4 +62,15 @@ public class AuthController : ControllerBase
             Role = role
         });
     }
+
+    /// <summary>
+    /// Поиск пользователей по email (для автодополнения)
+    /// </summary>
+    [HttpGet("search-users")]
+    [Authorize]
+    public async Task<IActionResult> SearchUsers([FromQuery] string email)
+    {
+        var users = await _authService.SearchUsersAsync(email);
+        return Ok(users);
+    }
 }

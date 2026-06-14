@@ -86,4 +86,25 @@ public class AuthService
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+    /// <summary>
+    /// Поиск пользователей по email (для автодополнения при добавлении участника)
+    /// </summary>
+    public async Task<List<UserSearchResponse>> SearchUsersAsync(string emailQuery)
+    {
+        if (string.IsNullOrWhiteSpace(emailQuery) || emailQuery.Length < 2)
+            return new List<UserSearchResponse>();
+
+        return await _context.Users
+            .Where(u => u.Email.Contains(emailQuery))
+            .OrderBy(u => u.Email)
+            .Take(10)
+            .Select(u => new UserSearchResponse
+            {
+                UserId = u.Id,
+                FullName = u.FullName,
+                Email = u.Email
+            })
+            .ToListAsync();
+    }
 }

@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { AuthResponse, LoginRequest, RegisterRequest, UserInfo } from '../models/models';
+import { AuthResponse, LoginRequest, RegisterRequest, UserInfo, UserSearchResponse } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -31,6 +31,10 @@ export class AuthService {
 
   getMe(): Observable<UserInfo> {
     return this.http.get<UserInfo>(`${this.apiUrl}/me`);
+  }
+
+  searchUsers(email: string): Observable<UserSearchResponse[]> {
+    return this.http.get<UserSearchResponse[]>(`${this.apiUrl}/search-users`, { params: { email } });
   }
 
   logout(): void {

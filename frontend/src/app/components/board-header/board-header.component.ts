@@ -1,7 +1,8 @@
 import { Component, Input, Output, EventEmitter, signal, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
-import { BoardResponse, BoardMemberResponse } from '../../models/models';
+import { BoardResponse, BoardMemberResponse, UserSearchResponse } from '../../models/models';
+import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-board-header',
@@ -32,7 +33,7 @@ import { BoardResponse, BoardMemberResponse } from '../../models/models';
       <div class="board-actions">
         <div class="members">
           @for (member of board.members.slice(0, 5); track member.userId) {
-            <div class="member-avatar" [title]="member.fullName">
+            <div class="member-avatar" [title]="member.fullName + ' (' + member.email + ')'">
               {{ getInitials(member) }}
             </div>
           }
@@ -45,7 +46,7 @@ import { BoardResponse, BoardMemberResponse } from '../../models/models';
           <button class="btn-icon" (click)="addColumn.emit()" title="Добавить колонку">
             ➕
           </button>
-          <button class="btn-icon" (click)="showAddMember.set(!showAddMember())" title="Добавить участника">
+          <button class="btn-icon" (click)="toggleAddMember()" title="Добавить участника">
             👤
           </button>
           <button class="btn-icon btn-danger" (click)="deleteBoard.emit()" title="Удалить доску">
@@ -60,13 +61,32 @@ import { BoardResponse, BoardMemberResponse } from '../../models/models';
 
     @if (showAddMember()) {
       <div class="add-member-form" [formGroup]="memberForm">
-        <input
-          type="email"
-          formControlName="email"
-          placeholder="Email участника"
-          (keyup.enter)="addMember()"
-          [class.invalid]="isFieldInvalid('email')"
-        />
+        <div class="add-member-input-wrapper">
+          <input
+            type="email"
+            formControlName="email"
+            placeholder="Email участника"
+            (keyup.enter)="addMember()"
+            (input)="onEmailInput()"
+            (focus)="onEmailFocus()"
+            (blur)="onEmailBlur()"
+            [class.invalid]="isFieldInvalid('email')"
+            autocomplete="off"
+          />
+          @if (suggestions().length > 0 && showSuggestions()) {
+            <ul class="suggestions-dropdown">
+              @for (user of suggestions(); track user.userId) {
+                <li
+                  (mousedown)="selectSuggestion(user)"
+                  [class.highlighted]="highlightedIndex === $index"
+                >
+                  <span class="suggestion-name">{{ user.fullName }}</span>
+                  <span class="suggestion-email">{{ user.email }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
         <button (click)="addMember()" [disabled]="memberForm.invalid">Добавить</button>
         <button class="cancel" (click)="showAddMember.set(false)">Отмена</button>
         @if (isFieldInvalid('email')) {
@@ -171,20 +191,62 @@ import { BoardResponse, BoardMemberResponse } from '../../models/models';
       flex-wrap: wrap;
       align-items: center;
     }
-    .add-member-form input {
+    .add-member-input-wrapper {
+      position: relative;
       flex: 1;
+      min-width: 200px;
+    }
+    .add-member-input-wrapper input {
+      width: 100%;
       padding: 0.5rem 0.75rem;
       border: 2px solid #e0e0e0;
       border-radius: 8px;
       font-size: 0.9rem;
       outline: none;
-      min-width: 200px;
+      box-sizing: border-box;
     }
-    .add-member-form input:focus {
+    .add-member-input-wrapper input:focus {
       border-color: #4a3aff;
     }
-    .add-member-form input.invalid {
+    .add-member-input-wrapper input.invalid {
       border-color: #d32f2f;
+    }
+    .suggestions-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+      list-style: none;
+      margin: 4px 0 0;
+      padding: 0.25rem 0;
+      z-index: 50;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .suggestions-dropdown li {
+      padding: 0.5rem 0.75rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      transition: background 0.15s;
+    }
+    .suggestions-dropdown li:hover,
+    .suggestions-dropdown li.highlighted {
+      background: #f0f0ff;
+    }
+    .suggestion-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+    .suggestion-email {
+      font-size: 0.78rem;
+      color: #888;
     }
     .add-member-form button {
       padding: 0.5rem 1rem;
@@ -225,6 +287,12 @@ export class BoardHeaderComponent {
   showAddMember = signal(false);
   memberForm: FormGroup;
 
+  suggestions = signal<UserSearchResponse[]>([]);
+  showSuggestions = signal(false);
+  highlightedIndex = -1;
+
+  private searchSubject = new Subject<string>();
+
   isAdmin(): boolean {
     return this.authService.currentUser()?.role === 'Admin';
   }
@@ -235,6 +303,17 @@ export class BoardHeaderComponent {
     }));
     this.memberForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]]
+    });
+
+    // Поиск пользователей с debounce при вводе email
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(query => this.authService.searchUsers(query))
+    ).subscribe(users => {
+      this.suggestions.set(users);
+      this.showSuggestions.set(users.length > 0);
+      this.highlightedIndex = -1;
     });
   }
 
@@ -264,10 +343,48 @@ export class BoardHeaderComponent {
     return !!control && control.invalid && (control.dirty || control.touched);
   }
 
+  toggleAddMember(): void {
+    this.showAddMember.set(!this.showAddMember());
+    if (this.showAddMember()) {
+      this.suggestions.set([]);
+      this.showSuggestions.set(false);
+    }
+  }
+
+  onEmailInput(): void {
+    const email = this.memberForm.get('email')?.value || '';
+    if (email.length >= 2) {
+      this.searchSubject.next(email);
+    } else {
+      this.suggestions.set([]);
+      this.showSuggestions.set(false);
+    }
+  }
+
+  onEmailFocus(): void {
+    const email = this.memberForm.get('email')?.value || '';
+    if (email.length >= 2 && this.suggestions().length > 0) {
+      this.showSuggestions.set(true);
+    }
+  }
+
+  onEmailBlur(): void {
+    // Задержка, чтобы mousedown на элементе списка успел сработать до blur
+    setTimeout(() => this.showSuggestions.set(false), 200);
+  }
+
+  selectSuggestion(user: UserSearchResponse): void {
+    this.memberForm.get('email')?.setValue(user.email);
+    this.suggestions.set([]);
+    this.showSuggestions.set(false);
+  }
+
   addMember(): void {
     if (this.memberForm.invalid) return;
     this.memberAdded.emit(this.memberForm.value.email.trim());
     this.memberForm.reset();
+    this.suggestions.set([]);
+    this.showSuggestions.set(false);
   }
 
   getInitials(member: BoardMemberResponse): string {

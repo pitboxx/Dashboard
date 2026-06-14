@@ -26,6 +26,12 @@ export interface UserInfo {
   role: string;
 }
 
+export interface UserSearchResponse {
+  userId: number;
+  fullName: string;
+  email: string;
+}
+
 export interface BoardListResponse {
   id: number;
   title: string;

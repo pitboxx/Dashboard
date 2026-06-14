@@ -205,3 +205,61 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 - frontend/src/app/pages/boards/boards.component.ts
 - frontend/src/app/components/board-header/board-header.component.ts
 - frontend/src/app/services/board.service.ts
+
+## 2026-06-14: Вопрос о порте фронтенда
+
+На каком порту стартует фронтенд?
+
+### Ответ:
+Фронтенд стартует на порту 4200 (проброс из Docker: 4200:80).
+
+## 2026-06-14: Убрать полосу прокрутки при создании карточки
+
+Избавься от полосы прокрутки браузера во время создания новой карточки в колонке. Можно подвинуть форму создания непосредственно под карточки.
+
+### Решение:
+Форма создания карточки (`.quick-add-form`) перемещена из позиции после `.card-list` внутрь `.card-list`, сразу после `@empty` блока. Добавлен `flex-shrink: 0` к форме. Теперь форма — часть прокручиваемого списка, и при её появлении не возникает полоса прокрутки браузера.
+
+### Файлы:
+- frontend/src/app/pages/board-detail/board-detail.component.ts
+
+## 2026-06-14: Перезапуск фронтенд контейнера
+
+Перезапусти фронтенд контейнер - чтобы применить изменения
+
+### Решение:
+Выполнен `docker-compose up -d --build board-frontend` для пересборки и перезапуска.
+
+## 2026-06-14: Автодополнение email при добавлении участника
+
+При добавлении участника - добавь выпадающее меню, которое как бы подсказывает полный e-mail существующего пользователя и при выборе - подставляет его в строку ввода e-mail. Можно использовать обычный dropdown, но с возможностью редактирования.
+
+### Реализовано:
+1. **Бэкенд:**
+   - Добавлен DTO `UserSearchResponse` (AuthDTOs.cs)
+   - Добавлен метод `SearchUsersAsync` в AuthService — поиск пользователей по email (LIKE, минимум 2 символа, до 10 результатов)
+   - Добавлен эндпоинт `GET /api/auth/search-users?email=` в AuthController (требует авторизации)
+2. **Фронтенд:**
+   - Добавлен интерфейс `UserSearchResponse` в models.ts
+   - Добавлен метод `searchUsers()` в AuthService
+   - В BoardHeaderComponent: выпадающий список с debounce (300ms), отображающий имя и email найденных пользователей, при клике подставляет email в поле ввода
+
+### Файлы:
+- backend/Models/DTOs/AuthDTOs.cs
+- backend/Services/AuthService.cs
+- backend/Controllers/AuthController.cs
+- frontend/src/app/models/models.ts
+- frontend/src/app/services/auth.service.ts
+- frontend/src/app/components/board-header/board-header.component.ts
+
+## 2026-06-14: Тултипы с именем и email у аватарок участников
+
+Добавь тултипы с именем и e-mail пользователя при наведении на кружок пользователей доски
+
+### Решение:
+В BoardHeaderComponent изменён атрибут `[title]` у `.member-avatar`:
+- Было: `[title]="member.fullName"`
+- Стало: `[title]="member.fullName + ' (' + member.email + ')'"`
+
+### Файлы:
+- frontend/src/app/components/board-header/board-header.component.ts

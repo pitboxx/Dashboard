@@ -160,28 +160,28 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
                 } @empty {
                   <div class="empty-column">Нет карточек</div>
                 }
-              </div>
 
-              @if (addingInColumn === column.id) {
-                <div class="quick-add-form" [formGroup]="quickCardForm">
-                  <input
-                    type="text"
-                    formControlName="title"
-                    placeholder="Название карточки"
-                    (keyup.enter)="createCard(column.id)"
-                    (keyup.escape)="cancelAddCard()"
-                    [class.invalid]="isQuickCardInvalid()"
-                    #cardInput
-                  />
-                  @if (isQuickCardInvalid()) {
-                    <span class="field-error">Введите название</span>
-                  }
-                  <div class="quick-add-actions">
-                    <button class="btn-add" (click)="createCard(column.id)" [disabled]="quickCardForm.invalid">Добавить</button>
-                    <button class="btn-cancel" (click)="cancelAddCard()">Отмена</button>
+                @if (addingInColumn === column.id) {
+                  <div class="quick-add-form" [formGroup]="quickCardForm">
+                    <input
+                      type="text"
+                      formControlName="title"
+                      placeholder="Название карточки"
+                      (keyup.enter)="createCard(column.id)"
+                      (keyup.escape)="cancelAddCard()"
+                      [class.invalid]="isQuickCardInvalid()"
+                      #cardInput
+                    />
+                    @if (isQuickCardInvalid()) {
+                      <span class="field-error">Введите название</span>
+                    }
+                    <div class="quick-add-actions">
+                      <button class="btn-add" (click)="createCard(column.id)" [disabled]="quickCardForm.invalid">Добавить</button>
+                      <button class="btn-cancel" (click)="cancelAddCard()">Отмена</button>
+                    </div>
                   </div>
-                </div>
-              }
+                }
+              </div>
             </div>
           }
         </div>
@@ -487,6 +487,7 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
+      flex-shrink: 0;
     }
     .quick-add-form input {
       padding: 0.5rem 0.65rem;
