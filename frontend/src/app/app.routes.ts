@@ -6,6 +6,7 @@ import { BoardsComponent } from './pages/boards/boards.component';
 import { BoardDetailComponent } from './pages/board-detail/board-detail.component';
 import { ProfileComponent } from './pages/profile/profile.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
+import { UsersComponent } from './pages/users/users.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/boards', pathMatch: 'full' },
@@ -15,5 +16,6 @@ export const routes: Routes = [
   { path: 'boards/:id', component: BoardDetailComponent, canActivate: [AuthGuard] },
   { path: 'boards/:id/dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
   { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard] },
+  { path: 'users', component: UsersComponent, canActivate: [AuthGuard] },
   { path: '**', redirectTo: '/boards' }
 ];

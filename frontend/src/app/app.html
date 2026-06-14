@@ -3,6 +3,9 @@
   <div class="navbar-right">
     @if (authService.isAuthenticated()) {
       <a routerLink="/boards" class="nav-link">Доски</a>
+      @if (authService.currentUser()?.role === 'Admin') {
+        <a routerLink="/users" class="nav-link">Пользователи</a>
+      }
       <a routerLink="/profile" class="nav-link profile-link">
         {{ authService.currentUser()?.fullName || 'Профиль' }}
       </a>

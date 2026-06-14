@@ -28,3 +28,25 @@ public class UserSearchResponse
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 }
+
+public class UserAdminResponse
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public int BoardCount { get; set; }
+    public int CardCount { get; set; }
+}
+
+public class UpdateUserRoleRequest
+{
+    public string Role { get; set; } = string.Empty;
+}
+
+public class UpdateUserRequest
+{
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+}

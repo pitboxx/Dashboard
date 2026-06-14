@@ -101,7 +101,8 @@ public static class DbSeeder
         {
             new() { Title = "Идеи", Position = 0, BoardId = board2.Id },
             new() { Title = "В работе", Position = 1, BoardId = board2.Id },
-            new() { Title = "Завершено", Position = 2, BoardId = board2.Id }
+            new() { Title = "Review", Position = 2, BoardId = board2.Id },
+            new() { Title = "Завершено", Position = 3, BoardId = board2.Id }
         };
         db.BoardColumns.AddRange(board2Columns);
         await db.SaveChangesAsync();
@@ -139,8 +140,9 @@ public static class DbSeeder
             new() { Title = "Собрать отзывы клиентов", Description = "Провести опрос среди первых пользователей", Priority = "medium", Position = 0, BoardColumnId = board2Columns[1].Id, AssigneeId = user.Id },
             new() { Title = "Анализ конкурентов", Description = "Исследовать конкурентные решения на рынке", Priority = "medium", Position = 1, BoardColumnId = board2Columns[1].Id },
             new() { Title = "Создать лендинг", Description = "Разработать посадочную страницу продукта", Priority = "high", Position = 2, BoardColumnId = board2Columns[1].Id, AssigneeId = user2.Id },
-            new() { Title = "SEO оптимизация", Description = "Провести базовую SEO оптимизацию сайта", Priority = "low", Position = 0, BoardColumnId = board2Columns[2].Id },
-            new() { Title = "Написать статьи для блога", Description = "Подготовить серию статей о продукте", Priority = "low", Position = 1, BoardColumnId = board2Columns[2].Id }
+            new() { Title = "Проверить макеты лендинга", Description = "Согласовать дизайн с командой перед публикацией", Priority = "medium", Position = 0, BoardColumnId = board2Columns[2].Id, AssigneeId = user2.Id },
+            new() { Title = "SEO оптимизация", Description = "Провести базовую SEO оптимизацию сайта", Priority = "low", Position = 0, BoardColumnId = board2Columns[3].Id },
+            new() { Title = "Написать статьи для блога", Description = "Подготовить серию статей о продукте", Priority = "low", Position = 1, BoardColumnId = board2Columns[3].Id }
         };
         db.Cards.AddRange(board2Cards);
         await db.SaveChangesAsync();
@@ -169,8 +171,9 @@ public static class DbSeeder
             // Доска 2
             new CardTag { CardId = board2Cards[0].Id, TagId = tags[5].Id }, // Design
             new CardTag { CardId = board2Cards[2].Id, TagId = tags[4].Id }, // Documentation
-            new CardTag { CardId = board2Cards[4].Id, TagId = tags[0].Id }, // Frontend
-            new CardTag { CardId = board2Cards[4].Id, TagId = tags[5].Id }  // Design
+            new CardTag { CardId = board2Cards[4].Id, TagId = tags[5].Id }, // Design
+            new CardTag { CardId = board2Cards[6].Id, TagId = tags[0].Id }, // Frontend
+            new CardTag { CardId = board2Cards[6].Id, TagId = tags[5].Id }  // Design
         );
         await db.SaveChangesAsync();
 
@@ -187,7 +190,8 @@ public static class DbSeeder
             new Comment { Content = "Готово! Можно запускать одной командой", CardId = cards[11].Id, UserId = admin.Id },
             new Comment { Content = "Нужно добавить информацию о ценах", CardId = board2Cards[1].Id, UserId = user.Id },
             new Comment { Content = "Уже собрал первые отзывы, всё положительно", CardId = board2Cards[2].Id, UserId = user.Id },
-            new Comment { Content = "Лендинг готов к публикации", CardId = board2Cards[4].Id, UserId = user2.Id }
+            new Comment { Content = "Макеты выглядят хорошо, нужно только поправить цвета", CardId = board2Cards[4].Id, UserId = user.Id },
+            new Comment { Content = "Лендинг готов к публикации", CardId = board2Cards[6].Id, UserId = user2.Id }
         );
         await db.SaveChangesAsync();
 

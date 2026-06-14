@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { AuthResponse, LoginRequest, RegisterRequest, UserInfo, UserSearchResponse } from '../models/models';
+import { AuthResponse, LoginRequest, RegisterRequest, UserInfo, UserSearchResponse, UserAdminResponse } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -35,6 +35,24 @@ export class AuthService {
 
   searchUsers(email: string): Observable<UserSearchResponse[]> {
     return this.http.get<UserSearchResponse[]>(`${this.apiUrl}/search-users`, { params: { email } });
+  }
+
+  // --- Admin: управление пользователями ---
+
+  getAllUsers(): Observable<UserAdminResponse[]> {
+    return this.http.get<UserAdminResponse[]>(`${this.apiUrl}/users`);
+  }
+
+  updateUserRole(userId: number, role: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/users/${userId}/role`, { role });
+  }
+
+  deleteUser(userId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/users/${userId}`);
+  }
+
+  updateUser(userId: number, data: { fullName: string; email: string }): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/users/${userId}`, data);
   }
 
   logout(): void {

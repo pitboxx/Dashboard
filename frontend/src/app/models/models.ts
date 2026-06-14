@@ -32,6 +32,16 @@ export interface UserSearchResponse {
   email: string;
 }
 
+export interface UserAdminResponse {
+  id: number;
+  fullName: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  boardCount: number;
+  cardCount: number;
+}
+
 export interface BoardListResponse {
   id: number;
   title: string;

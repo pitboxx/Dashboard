@@ -107,4 +107,84 @@ public class AuthService
             })
             .ToListAsync();
     }
+
+    /// <summary>
+    /// Получение списка всех пользователей (для админ-панели)
+    /// </summary>
+    public async Task<List<UserAdminResponse>> GetAllUsersAsync()
+    {
+        return await _context.Users
+            .Select(u => new UserAdminResponse
+            {
+                Id = u.Id,
+                FullName = u.FullName,
+                Email = u.Email,
+                Role = u.Role,
+                CreatedAt = u.CreatedAt,
+                BoardCount = u.BoardMemberships.Count,
+                CardCount = u.AssignedCards.Count
+            })
+            .OrderBy(u => u.FullName)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Обновление роли пользователя (только для Admin)
+    /// </summary>
+    public async Task<bool> UpdateUserRoleAsync(int userId, string newRole)
+    {
+        if (newRole != "Admin" && newRole != "User")
+            return false;
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return false;
+
+        user.Role = newRole;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    /// <summary>
+    /// Удаление пользователя (только для Admin)
+    /// </summary>
+    public async Task<bool> DeleteUserAsync(int userId)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return false;
+
+        _context.Users.Remove(user);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    /// <summary>
+    /// Обновление данных пользователя (имя, email) — только для Admin
+    /// </summary>
+    public async Task<(bool Success, string? Error)> UpdateUserAsync(int userId, UpdateUserRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.FullName))
+            return (false, "Имя не может быть пустым");
+
+        if (string.IsNullOrWhiteSpace(request.Email))
+            return (false, "Email не может быть пустым");
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return (false, "Пользователь не найден");
+
+        // Проверка уникальности email (если email изменился)
+        if (user.Email != request.Email)
+        {
+            var emailExists = await _context.Users.AnyAsync(u => u.Email == request.Email && u.Id != userId);
+            if (emailExists)
+                return (false, "Пользователь с таким email уже существует");
+        }
+
+        user.FullName = request.FullName;
+        user.Email = request.Email;
+        await _context.SaveChangesAsync();
+        return (true, null);
+    }
 }

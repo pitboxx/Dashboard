@@ -263,3 +263,28 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 
 ### Файлы:
 - frontend/src/app/components/board-header/board-header.component.ts
+
+## 2026-06-14: Заголовок и иконка браузера
+
+В заголовке браузера - видим стандартное название Frontend и стандартный значок. Можешь это исправить - замени на "Доска" и придумай какой-нибудь значок, который бы изображал доску.
+
+### Решение:
+1. `<title>` в index.html заменён с "Frontend" на "Доска"
+2. Создан favicon.svg — SVG-иконка канбан-доски (фиолетовый прямоугольник с двумя колонками)
+3. В index.html добавлена ссылка: `<link rel="icon" type="image/svg+xml" href="favicon.svg">`
+4. Язык страницы изменён на ru
+
+### Файлы:
+- frontend/src/index.html
+- frontend/public/favicon.svg
+
+## 2026-06-14: Значок не поменялся (кэш браузера)
+
+Кажется значок не поменялся - по прежнему значок Ангуляр
+
+### Решение:
+Старый favicon.ico (с логотипом Angular) удалён из public/. В index.html оставлена только ссылка на SVG favicon. Нужно очистить кэш браузера (Ctrl+F5).
+
+### Файлы:
+- frontend/public/favicon.ico (удалён)
+- frontend/src/index.html

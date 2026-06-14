@@ -73,4 +73,57 @@ public class AuthController : ControllerBase
         var users = await _authService.SearchUsersAsync(email);
         return Ok(users);
     }
+
+    /// <summary>
+    /// Получение списка всех пользователей (только для Admin)
+    /// </summary>
+    [HttpGet("users")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAllUsers()
+    {
+        var users = await _authService.GetAllUsersAsync();
+        return Ok(users);
+    }
+
+    /// <summary>
+    /// Обновление роли пользователя (только для Admin)
+    /// </summary>
+    [HttpPut("users/{userId}/role")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateUserRole(int userId, [FromBody] UpdateUserRoleRequest request)
+    {
+        var result = await _authService.UpdateUserRoleAsync(userId, request.Role);
+        if (!result)
+            return NotFound(new { message = "Пользователь не найден" });
+
+        return Ok(new { message = "Роль обновлена" });
+    }
+
+    /// <summary>
+    /// Удаление пользователя (только для Admin)
+    /// </summary>
+    [HttpDelete("users/{userId}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteUser(int userId)
+    {
+        var result = await _authService.DeleteUserAsync(userId);
+        if (!result)
+            return NotFound(new { message = "Пользователь не найден" });
+
+        return Ok(new { message = "Пользователь удалён" });
+    }
+
+    /// <summary>
+    /// Обновление данных пользователя (имя, email) — только для Admin
+    /// </summary>
+    [HttpPut("users/{userId}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateUser(int userId, [FromBody] UpdateUserRequest request)
+    {
+        var (success, error) = await _authService.UpdateUserAsync(userId, request);
+        if (!success)
+            return BadRequest(new { message = error });
+
+        return Ok(new { message = "Данные пользователя обновлены" });
+    }
 }
