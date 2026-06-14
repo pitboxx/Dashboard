@@ -194,12 +194,12 @@ public class BoardsController : ControllerBase
     // ==================== Comments ====================
 
     /// <summary>
-    /// Получить комментарии карточки
+    /// Получить комментарии карточки с пагинацией
     /// </summary>
     [HttpGet("cards/{cardId}/comments")]
-    public async Task<IActionResult> GetComments(int cardId)
+    public async Task<IActionResult> GetComments(int cardId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
-        var comments = await _boardService.GetCommentsAsync(cardId, GetUserId());
+        var comments = await _boardService.GetCommentsAsync(cardId, GetUserId(), page, pageSize);
         return Ok(comments);
     }
 
@@ -297,6 +297,16 @@ public class BoardsController : ControllerBase
     {
         var logs = await _boardService.GetActivityLogsAsync(boardId, GetUserId());
         return Ok(logs);
+    }
+
+    /// <summary>
+    /// Получить все логи активности (глобально, для администратора) с пагинацией
+    /// </summary>
+    [HttpGet("activity/all")]
+    public async Task<IActionResult> GetAllActivityLogs([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        var result = await _boardService.GetAllActivityLogsAsync(GetUserId(), page, pageSize);
+        return Ok(result);
     }
 
     // ==================== Поиск и фильтрация ====================

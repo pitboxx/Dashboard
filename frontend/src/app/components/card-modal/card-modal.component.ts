@@ -4,7 +4,7 @@ import { DatePipe } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { BoardService } from '../../services/board.service';
 import { SignalRService } from '../../services/signalr.service';
-import { CardResponse, CommentResponse, TagResponse } from '../../models/models';
+import { CardResponse, CommentResponse, CommentPaginatedResponse, TagResponse } from '../../models/models';
 import { MarkdownPipe } from '../../pipes/markdown.pipe';
 
 @Component({
@@ -171,7 +171,7 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
 
             <!-- Комментарии -->
             <div class="comments-section">
-              <label>Комментарии ({{ comments().length }})</label>
+              <label>Комментарии ({{ commentsTotalCount() }})</label>
               <div class="comments-list">
                 @for (comment of comments(); track comment.id) {
                   <div class="comment">
@@ -185,6 +185,25 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
                   <p class="no-comments">Нет комментариев</p>
                 }
               </div>
+
+              @if (commentsTotalPages() > 1) {
+                <div class="comments-pagination">
+                  <button
+                    class="btn-comment-page"
+                    [disabled]="commentsPage() <= 1"
+                    (click)="goToCommentsPage(commentsPage() - 1)"
+                  >←</button>
+                  <span class="comments-page-info">
+                    {{ commentsPage() }} / {{ commentsTotalPages() }}
+                  </span>
+                  <button
+                    class="btn-comment-page"
+                    [disabled]="commentsPage() >= commentsTotalPages()"
+                    (click)="goToCommentsPage(commentsPage() + 1)"
+                  >→</button>
+                </div>
+              }
+
               <div class="comment-form">
                 <input
                   type="text"
@@ -495,6 +514,38 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
       text-align: center;
       padding: 1rem;
     }
+    .comments-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0;
+    }
+    .btn-comment-page {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: #555;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-comment-page:hover:not(:disabled) {
+      background: #f0f0f0;
+    }
+    .btn-comment-page:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .comments-page-info {
+      font-size: 0.8rem;
+      color: #888;
+    }
     .comment-form {
       display: flex;
       gap: 0.5rem;
@@ -537,6 +588,12 @@ export class CardModalComponent implements OnInit, OnDestroy {
   cardForm: FormGroup;
   comments = signal<CommentResponse[]>([]);
   newComment = '';
+
+  // Пагинация комментариев
+  commentsPage = signal(1);
+  commentsTotalCount = signal(0);
+  commentsTotalPages = signal(0);
+  private readonly commentsPageSize = 5;
 
   editDueDate = '';
   editingDescription = false;
@@ -608,9 +665,19 @@ export class CardModalComponent implements OnInit, OnDestroy {
   }
 
   loadComments(): void {
-    this.boardService.getComments(this.card.id).subscribe({
-      next: (comments) => this.comments.set(comments)
+    this.boardService.getCommentsPaginated(this.card.id, this.commentsPage(), this.commentsPageSize).subscribe({
+      next: (result) => {
+        this.comments.set(result.comments);
+        this.commentsTotalCount.set(result.totalCount);
+        this.commentsTotalPages.set(result.totalPages);
+      }
     });
+  }
+
+  goToCommentsPage(page: number): void {
+    if (page < 1 || page > this.commentsTotalPages()) return;
+    this.commentsPage.set(page);
+    this.loadComments();
   }
 
   loadTags(): void {
@@ -709,6 +776,8 @@ export class CardModalComponent implements OnInit, OnDestroy {
     this.boardService.addComment(this.card.id, { content: this.newComment.trim() }).subscribe({
       next: () => {
         this.newComment = '';
+        // После добавления комментария переходим на последнюю страницу
+        this.commentsPage.set(1);
         this.loadComments();
       }
     });

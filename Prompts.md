@@ -320,3 +320,75 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 - frontend/src/app/pages/login/login.component.ts
 - frontend/src/app/pages/register/register.component.ts
 - frontend/nginx.conf
+
+## 2026-06-14: Логирование действий пользователей (Activity Log)
+
+Добавь логирование действий пользователей. Кто и в какое время совершил действие с карточками или колонками. Сделай страницу отображения такого лога доступной Администратору. Используй пагинацию.
+
+### Реализовано:
+
+**Бэкенд:**
+- Добавлен DTO `ActivityLogPaginatedResponse` в BoardDTOs.cs с полями Logs, TotalCount, Page, PageSize, TotalPages
+- Добавлен метод `GetAllActivityLogsAsync(userId, page, pageSize)` в BoardService — доступен только администратору, возвращает все логи со всех досок с пагинацией
+- Добавлено логирование в недостающие методы: UpdateCardAsync, DeleteCardAsync, UpdateColumnAsync, DeleteColumnAsync
+- Добавлен эндпоинт `GET /api/boards/activity/all?page=1&pageSize=20` в BoardsController
+
+**Фронтенд:**
+- Добавлен интерфейс `ActivityLogPaginatedResponse` в models.ts
+- Добавлен метод `getAllActivityLogs(page, pageSize)` в BoardService
+- Создан компонент `ActivityLogPageComponent` — таблица с колонками: Время, Пользователь, Действие, Доска. Пагинация с выбором размера страницы (20/50/100) и навигацией по страницам
+- Добавлен маршрут `/activity` в app.routes.ts
+- Добавлена ссылка "Активность" в навбар app.html, видимая только администраторам
+
+### Файлы:
+- backend/Models/DTOs/BoardDTOs.cs
+- backend/Services/BoardService.cs
+- backend/Controllers/BoardsController.cs
+- frontend/src/app/models/models.ts
+- frontend/src/app/services/board.service.ts
+- frontend/src/app/pages/activity-log/activity-log.component.ts
+- frontend/src/app/app.routes.ts
+- frontend/src/app/app.html
+
+## 2026-06-14: Пагинация в список пользователей и в комментарии карточки
+
+Добавь пагинацию также в список пользователей и в карточку задачи (комментарии)
+
+### Реализовано:
+
+**1. Пагинация в списке пользователей**
+
+Бэкенд:
+- Добавлен DTO `UserAdminPaginatedResponse` в AuthDTOs.cs
+- Добавлен метод `GetUsersPaginatedAsync(page, pageSize)` в AuthService
+- Эндпоинт `GET /api/auth/users` теперь принимает query-параметры page и pageSize
+
+Фронтенд:
+- Добавлен интерфейс `UserAdminPaginatedResponse` в models.ts
+- Добавлен метод `getUsersPaginated(page, pageSize)` в AuthService
+- UsersComponent: кнопки выбора размера страницы (10/20/50), пагинация с номерами страниц, информация о текущей странице
+
+**2. Пагинация в комментариях карточки**
+
+Бэкенд:
+- Добавлен DTO `CommentPaginatedResponse` в BoardDTOs.cs
+- Метод `GetCommentsAsync` теперь принимает page и pageSize и возвращает CommentPaginatedResponse
+- Эндпоинт `GET /api/boards/cards/{cardId}/comments` принимает query-параметры page и pageSize
+
+Фронтенд:
+- Добавлен интерфейс `CommentPaginatedResponse` в models.ts
+- Добавлен метод `getCommentsPaginated(cardId, page, pageSize)` в BoardService
+- CardModalComponent: комментарии загружаются по 5 штук на страницу, кнопки навигации (← / →), номер текущей страницы и общее количество. После добавления комментария — переход на первую страницу
+
+### Файлы:
+- backend/Models/DTOs/AuthDTOs.cs
+- backend/Models/DTOs/BoardDTOs.cs
+- backend/Services/AuthService.cs
+- backend/Services/BoardService.cs
+- backend/Controllers/AuthController.cs
+- backend/Controllers/BoardsController.cs
+- frontend/src/app/models/models.ts
+- frontend/src/app/services/auth.service.ts
+- frontend/src/app/services/board.service.ts
+- frontend/src/app/pages/users/users.component.ts
+- frontend/src/app/components/card-modal/card-modal.component.ts

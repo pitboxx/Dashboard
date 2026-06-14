@@ -75,14 +75,14 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Получение списка всех пользователей (только для Admin)
+    /// Получение списка всех пользователей (только для Admin) с пагинацией
     /// </summary>
     [HttpGet("users")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetAllUsers()
+    public async Task<IActionResult> GetAllUsers([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        var users = await _authService.GetAllUsersAsync();
-        return Ok(users);
+        var result = await _authService.GetUsersPaginatedAsync(page, pageSize);
+        return Ok(result);
     }
 
     /// <summary>

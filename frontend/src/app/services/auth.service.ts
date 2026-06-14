@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { AuthResponse, LoginRequest, RegisterRequest, UserInfo, UserSearchResponse, UserAdminResponse } from '../models/models';
+import { AuthResponse, LoginRequest, RegisterRequest, UserInfo, UserSearchResponse, UserAdminResponse, UserAdminPaginatedResponse } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -41,6 +41,10 @@ export class AuthService {
 
   getAllUsers(): Observable<UserAdminResponse[]> {
     return this.http.get<UserAdminResponse[]>(`${this.apiUrl}/users`);
+  }
+
+  getUsersPaginated(page: number = 1, pageSize: number = 20): Observable<UserAdminPaginatedResponse> {
+    return this.http.get<UserAdminPaginatedResponse>(`${this.apiUrl}/users?page=${page}&pageSize=${pageSize}`);
   }
 
   updateUserRole(userId: number, role: string): Observable<void> {

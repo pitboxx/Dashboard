@@ -222,6 +222,15 @@ public class BoardService
         column.Title = request.Title;
         column.Position = request.Position;
 
+        // Логируем действие
+        _context.ActivityLogs.Add(new ActivityLog
+        {
+            Action = $"Обновил колонку '{column.Title}' в доске '{column.Board.Title}'",
+            BoardId = column.BoardId,
+            UserId = userId,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync();
 
         // SignalR уведомление
@@ -303,6 +312,15 @@ public class BoardService
 
         var boardId = column.BoardId;
         var columnTitle = column.Title;
+
+        // Логируем действие
+        _context.ActivityLogs.Add(new ActivityLog
+        {
+            Action = $"Удалил колонку '{columnTitle}' из доски '{column.Board.Title}'",
+            BoardId = boardId,
+            UserId = userId,
+            CreatedAt = DateTime.UtcNow
+        });
 
         _context.BoardColumns.Remove(column);
         await _context.SaveChangesAsync();
@@ -438,6 +456,16 @@ public class BoardService
             }
         }
 
+        // Логируем действие
+        _context.ActivityLogs.Add(new ActivityLog
+        {
+            Action = $"Обновил карточку '{card.Title}'",
+            BoardId = card.BoardColumn.BoardId,
+            UserId = userId,
+            CardId = card.Id,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync();
 
         // SignalR уведомление
@@ -522,6 +550,16 @@ public class BoardService
         var boardId = card.BoardColumn.BoardId;
         var cardTitle = card.Title;
 
+        // Логируем действие
+        _context.ActivityLogs.Add(new ActivityLog
+        {
+            Action = $"Удалил карточку '{cardTitle}'",
+            BoardId = boardId,
+            UserId = userId,
+            CardId = cardId,
+            CreatedAt = DateTime.UtcNow
+        });
+
         _context.Cards.Remove(card);
         await _context.SaveChangesAsync();
 
@@ -602,7 +640,7 @@ public class BoardService
         return commentResponse;
     }
 
-    public async Task<List<CommentResponse>> GetCommentsAsync(int cardId, int userId)
+    public async Task<CommentPaginatedResponse> GetCommentsAsync(int cardId, int userId, int page = 1, int pageSize = 10)
     {
         var card = await _context.Cards
             .Include(c => c.BoardColumn)
@@ -611,12 +649,30 @@ public class BoardService
             .FirstOrDefaultAsync(c => c.Id == cardId);
 
         if (card == null || !card.BoardColumn.Board.Members.Any(m => m.UserId == userId))
-            return new List<CommentResponse>();
+            return new CommentPaginatedResponse
+            {
+                Comments = new List<CommentResponse>(),
+                TotalCount = 0,
+                Page = page,
+                PageSize = pageSize,
+                TotalPages = 0
+            };
 
-        return await _context.Comments
+        var query = _context.Comments
             .Where(c => c.CardId == cardId)
             .Include(c => c.User)
             .OrderBy(c => c.CreatedAt)
+            .AsQueryable();
+
+        var totalCount = await query.CountAsync();
+
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 50);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        var comments = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(c => new CommentResponse
             {
                 Id = c.Id,
@@ -627,6 +683,15 @@ public class BoardService
                 CreatedAt = c.CreatedAt
             })
             .ToListAsync();
+
+        return new CommentPaginatedResponse
+        {
+            Comments = comments,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+            TotalPages = totalPages
+        };
     }
 
     public async Task<bool> DeleteCommentAsync(int commentId, int userId)
@@ -817,6 +882,58 @@ public class BoardService
                 CreatedAt = al.CreatedAt
             })
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// Получить все логи активности (глобально, для администратора) с пагинацией
+    /// </summary>
+    public async Task<ActivityLogPaginatedResponse> GetAllActivityLogsAsync(int userId, int page = 1, int pageSize = 20)
+    {
+        if (!await IsAdminAsync(userId))
+            return new ActivityLogPaginatedResponse
+            {
+                Logs = new List<ActivityLogResponse>(),
+                TotalCount = 0,
+                Page = page,
+                PageSize = pageSize,
+                TotalPages = 0
+            };
+
+        var query = _context.ActivityLogs
+            .Include(al => al.User)
+            .Include(al => al.Board)
+            .AsQueryable();
+
+        var totalCount = await query.CountAsync();
+
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        var logs = await query
+            .OrderByDescending(al => al.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(al => new ActivityLogResponse
+            {
+                Id = al.Id,
+                Action = al.Action,
+                BoardId = al.BoardId,
+                UserId = al.UserId,
+                UserName = al.User.FullName,
+                CardId = al.CardId,
+                CreatedAt = al.CreatedAt
+            })
+            .ToListAsync();
+
+        return new ActivityLogPaginatedResponse
+        {
+            Logs = logs,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+            TotalPages = totalPages
+        };
     }
 
     // ==================== Поиск и фильтрация ====================

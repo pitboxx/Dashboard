@@ -42,6 +42,14 @@ export interface UserAdminResponse {
   cardCount: number;
 }
 
+export interface UserAdminPaginatedResponse {
+  users: UserAdminResponse[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export interface BoardListResponse {
   id: number;
   title: string;
@@ -121,6 +129,14 @@ export interface CommentResponse {
   createdAt: string;
 }
 
+export interface CommentPaginatedResponse {
+  comments: CommentResponse[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export interface CommentRequest {
   content: string;
 }
@@ -155,6 +171,14 @@ export interface ActivityLogResponse {
   userName: string;
   cardId: number | null;
   createdAt: string;
+}
+
+export interface ActivityLogPaginatedResponse {
+  logs: ActivityLogResponse[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 export interface CardSearchRequest {

@@ -11,12 +11,14 @@ import {
   CardRequest,
   CardMoveRequest,
   CommentResponse,
+  CommentPaginatedResponse,
   CommentRequest,
   TagResponse,
   TagRequest,
   BoardMemberResponse,
   AddMemberRequest,
   ActivityLogResponse,
+  ActivityLogPaginatedResponse,
   CardSearchRequest,
   CardSearchResponse
 } from '../models/models';
@@ -91,6 +93,10 @@ export class BoardService {
     return this.http.get<CommentResponse[]>(`${this.apiUrl}/cards/${cardId}/comments`);
   }
 
+  getCommentsPaginated(cardId: number, page: number = 1, pageSize: number = 10): Observable<CommentPaginatedResponse> {
+    return this.http.get<CommentPaginatedResponse>(`${this.apiUrl}/cards/${cardId}/comments?page=${page}&pageSize=${pageSize}`);
+  }
+
   addComment(cardId: number, request: CommentRequest): Observable<CommentResponse> {
     return this.http.post<CommentResponse>(`${this.apiUrl}/cards/${cardId}/comments`, request);
   }
@@ -124,6 +130,10 @@ export class BoardService {
   // Activity
   getActivityLogs(boardId: number): Observable<ActivityLogResponse[]> {
     return this.http.get<ActivityLogResponse[]>(`${this.apiUrl}/${boardId}/activity`);
+  }
+
+  getAllActivityLogs(page: number = 1, pageSize: number = 20): Observable<ActivityLogPaginatedResponse> {
+    return this.http.get<ActivityLogPaginatedResponse>(`${this.apiUrl}/activity/all?page=${page}&pageSize=${pageSize}`);
   }
 
   // Search

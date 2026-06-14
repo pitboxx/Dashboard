@@ -12,8 +12,26 @@ import { UserAdminResponse } from '../../models/models';
     <div class="users-page">
       <header class="users-header">
         <h1>Управление пользователями</h1>
-        <span class="user-count">{{ users().length }}</span>
+        <span class="user-count">{{ totalCount() }}</span>
       </header>
+
+      <div class="filters">
+        <button
+          class="btn-page-size"
+          [class.active]="pageSize() === 10"
+          (click)="changePageSize(10)"
+        >10</button>
+        <button
+          class="btn-page-size"
+          [class.active]="pageSize() === 20"
+          (click)="changePageSize(20)"
+        >20</button>
+        <button
+          class="btn-page-size"
+          [class.active]="pageSize() === 50"
+          (click)="changePageSize(50)"
+        >50</button>
+      </div>
 
       @if (loading()) {
         <div class="loading">Загрузка...</div>
@@ -113,6 +131,36 @@ import { UserAdminResponse } from '../../models/models';
           </table>
         </div>
       }
+
+      @if (totalPages() > 1) {
+        <div class="pagination">
+          <button
+            class="btn-page"
+            [disabled]="page() <= 1"
+            (click)="goToPage(page() - 1)"
+          >← Назад</button>
+
+          <div class="page-numbers">
+            @for (p of pageNumbers(); track p) {
+              <button
+                class="btn-page-num"
+                [class.active]="p === page()"
+                (click)="goToPage(p)"
+              >{{ p }}</button>
+            }
+          </div>
+
+          <button
+            class="btn-page"
+            [disabled]="page() >= totalPages()"
+            (click)="goToPage(page() + 1)"
+          >Вперед →</button>
+        </div>
+      }
+
+      <div class="page-info" *ngIf="totalPages() > 0">
+        Страница {{ page() }} из {{ totalPages() }} (всего: {{ totalCount() }})
+      </div>
     </div>
 
     @if (showDeleteModal()) {
@@ -142,7 +190,7 @@ import { UserAdminResponse } from '../../models/models';
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      margin-bottom: 2rem;
+      margin-bottom: 1rem;
     }
     .users-header h1 {
       margin: 0;
@@ -156,6 +204,27 @@ import { UserAdminResponse } from '../../models/models';
       border-radius: 12px;
       font-size: 0.85rem;
       font-weight: 600;
+    }
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .btn-page-size {
+      padding: 0.35rem 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: #555;
+      transition: all 0.2s;
+    }
+    .btn-page-size.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
     }
     .loading {
       text-align: center;
@@ -272,6 +341,61 @@ import { UserAdminResponse } from '../../models/models';
       color: #ccc;
     }
 
+    /* Пагинация */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+    .btn-page {
+      padding: 0.5rem 1rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: #555;
+      transition: all 0.2s;
+    }
+    .btn-page:hover:not(:disabled) {
+      background: #f0f0f0;
+    }
+    .btn-page:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .page-numbers {
+      display: flex;
+      gap: 0.25rem;
+    }
+    .btn-page-num {
+      width: 36px;
+      height: 36px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: #555;
+      transition: all 0.2s;
+    }
+    .btn-page-num:hover {
+      background: #f0f0f0;
+    }
+    .btn-page-num.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+    .page-info {
+      text-align: center;
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+
     /* Модальное окно */
     .modal-overlay {
       position: fixed;
@@ -346,6 +470,13 @@ export class UsersComponent implements OnInit {
 
   currentUserId = signal<number | null>(null);
 
+  // Пагинация
+  page = signal(1);
+  pageSize = signal(20);
+  totalCount = signal(0);
+  totalPages = signal(0);
+  pageNumbers = signal<number[]>([]);
+
   constructor(private authService: AuthService) {}
 
   ngOnInit(): void {
@@ -355,15 +486,42 @@ export class UsersComponent implements OnInit {
 
   loadUsers(): void {
     this.loading.set(true);
-    this.authService.getAllUsers().subscribe({
-      next: (users) => {
-        this.users.set(users);
+    this.authService.getUsersPaginated(this.page(), this.pageSize()).subscribe({
+      next: (result) => {
+        this.users.set(result.users);
+        this.totalCount.set(result.totalCount);
+        this.totalPages.set(result.totalPages);
+        this.updatePageNumbers();
         this.loading.set(false);
       },
       error: () => {
         this.loading.set(false);
       }
     });
+  }
+
+  goToPage(p: number): void {
+    if (p < 1 || p > this.totalPages()) return;
+    this.page.set(p);
+    this.loadUsers();
+  }
+
+  changePageSize(size: number): void {
+    this.pageSize.set(size);
+    this.page.set(1);
+    this.loadUsers();
+  }
+
+  updatePageNumbers(): void {
+    const total = this.totalPages();
+    const current = this.page();
+    const pages: number[] = [];
+    const start = Math.max(1, current - 2);
+    const end = Math.min(total, current + 2);
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    this.pageNumbers.set(pages);
   }
 
   startEdit(user: UserAdminResponse): void {
@@ -388,7 +546,6 @@ export class UsersComponent implements OnInit {
       email: this.editEmail.trim()
     }).subscribe({
       next: () => {
-        // Если роль тоже изменилась — обновляем и её
         const user = this.users().find(u => u.id === userId);
         if (user && user.role !== this.editRole) {
           this.authService.updateUserRole(userId, this.editRole).subscribe({
@@ -426,6 +583,7 @@ export class UsersComponent implements OnInit {
         this.users.update(users => users.filter(u => u.id !== user.id));
         this.showDeleteModal.set(false);
         this.deletingUser.set(null);
+        this.loadUsers();
       }
     });
   }

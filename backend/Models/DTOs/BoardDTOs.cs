@@ -226,6 +226,34 @@ public class MemberNotification
     public DateTime Timestamp { get; set; }
 }
 
+// ==================== Comment (с пагинацией) ====================
+
+/// <summary>
+/// Ответ со списком комментариев с пагинацией
+/// </summary>
+public class CommentPaginatedResponse
+{
+    public List<CommentResponse> Comments { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages { get; set; }
+}
+
+// ==================== Activity Log (глобальный, с пагинацией) ====================
+
+/// <summary>
+/// Ответ со списком логов активности с пагинацией (для администратора)
+/// </summary>
+public class ActivityLogPaginatedResponse
+{
+    public List<ActivityLogResponse> Logs { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages { get; set; }
+}
+
 // ==================== Поиск и фильтрация ====================
 
 /// <summary>

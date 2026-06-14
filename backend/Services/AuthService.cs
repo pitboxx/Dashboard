@@ -129,6 +129,46 @@ public class AuthService
     }
 
     /// <summary>
+    /// Получение списка пользователей с пагинацией (для админ-панели)
+    /// </summary>
+    public async Task<UserAdminPaginatedResponse> GetUsersPaginatedAsync(int page = 1, int pageSize = 20)
+    {
+        var query = _context.Users
+            .Select(u => new UserAdminResponse
+            {
+                Id = u.Id,
+                FullName = u.FullName,
+                Email = u.Email,
+                Role = u.Role,
+                CreatedAt = u.CreatedAt,
+                BoardCount = u.BoardMemberships.Count,
+                CardCount = u.AssignedCards.Count
+            })
+            .OrderBy(u => u.FullName)
+            .AsQueryable();
+
+        var totalCount = await query.CountAsync();
+
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        var users = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new UserAdminPaginatedResponse
+        {
+            Users = users,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+            TotalPages = totalPages
+        };
+    }
+
+    /// <summary>
     /// Обновление роли пользователя (только для Admin)
     /// </summary>
     public async Task<bool> UpdateUserRoleAsync(int userId, string newRole)
