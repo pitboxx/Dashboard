@@ -128,6 +128,9 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
                     cdkDrag
                     (click)="openCard(card)"
                   >
+                    @if (isAdmin()) {
+                      <button class="card-btn-delete" (click)="deleteCard(card, $event)" title="Удалить карточку">✕</button>
+                    }
                     <div class="card-priority" [class]="card.priority"></div>
                     <div class="card-body">
                       <h4>{{ card.title }}</h4>
@@ -201,6 +204,7 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
           [card]="card"
           (close)="selectedCard.set(null)"
           (cardUpdated)="onCardUpdated($event)"
+          (cardDeleted)="onCardDeleted($event)"
         />
       }
 
@@ -425,6 +429,7 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
       transition: box-shadow 0.2s, transform 0.15s;
       overflow: hidden;
       display: flex;
+      position: relative;
     }
     .card:hover {
       box-shadow: 0 4px 12px rgba(0,0,0,0.12);
@@ -435,6 +440,34 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
     }
     .card.cdk-drag-placeholder {
       opacity: 0.3;
+    }
+    .card-btn-delete {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      background: rgba(0,0,0,0.05);
+      border: none;
+      border-radius: 50%;
+      font-size: 0.7rem;
+      color: #999;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: all 0.2s;
+      z-index: 1;
+      line-height: 1;
+      padding: 0;
+    }
+    .card:hover .card-btn-delete {
+      opacity: 1;
+    }
+    .card-btn-delete:hover {
+      background: #ffebee;
+      color: #d32f2f;
     }
     .card-priority {
       width: 4px;
@@ -862,6 +895,21 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
     this.loadBoard();
     // Обновляем список тегов в фильтре, если был создан новый тег
     this.searchFilter?.loadTags();
+  }
+
+  onCardDeleted(_cardId: number): void {
+    this.selectedCard.set(null);
+    this.loadBoard();
+  }
+
+  deleteCard(card: CardResponse, event: MouseEvent): void {
+    event.stopPropagation();
+    if (!confirm(`Удалить карточку "${card.title}"? Это действие нельзя отменить.`)) {
+      return;
+    }
+    this.boardService.deleteCard(card.id).subscribe({
+      next: () => this.loadBoard()
+    });
   }
 
   updateTitle(title: string): void {

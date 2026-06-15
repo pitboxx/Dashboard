@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { BoardService } from '../../services/board.service';
 import { SignalRService } from '../../services/signalr.service';
+import { AuthService } from '../../services/auth.service';
 import { CardResponse, CommentResponse, CommentPaginatedResponse, TagResponse } from '../../models/models';
 import { MarkdownPipe } from '../../pipes/markdown.pipe';
 
@@ -19,7 +20,12 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
             <div class="priority-badge" [class]="card.priority">
               {{ getPriorityLabel() }}
             </div>
-            <button class="btn-close" (click)="close.emit()">✕</button>
+            <div class="modal-header-actions">
+              @if (authService.currentUser()?.role === 'Admin') {
+                <button class="btn-delete" (click)="deleteCard()" title="Удалить карточку">🗑️</button>
+              }
+              <button class="btn-close" (click)="close.emit()">✕</button>
+            </div>
           </div>
 
           <div class="modal-body" [formGroup]="cardForm">
@@ -257,6 +263,26 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
     .priority-badge.medium { background: #fff3e0; color: #e65100; }
     .priority-badge.high { background: #ffebee; color: #c62828; }
     .priority-badge.urgent { background: #fce4ec; color: #880e4f; }
+    .modal-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .btn-delete {
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: #999;
+      padding: 0.25rem;
+      border-radius: 6px;
+      transition: all 0.2s;
+      line-height: 1;
+    }
+    .btn-delete:hover {
+      background: #fff0f0;
+      color: #d32f2f;
+    }
     .btn-close {
       background: none;
       border: none;
@@ -664,9 +690,11 @@ export class CardModalComponent implements OnInit, OnDestroy {
   @Input({ required: true }) card!: CardResponse;
   @Output() close = new EventEmitter<void>();
   @Output() cardUpdated = new EventEmitter<CardResponse>();
+  @Output() cardDeleted = new EventEmitter<number>();
 
   private boardService = inject(BoardService);
   private signalRService = inject(SignalRService);
+  protected authService = inject(AuthService);
   private fb = inject(FormBuilder);
 
   cardForm: FormGroup;
@@ -863,6 +891,17 @@ export class CardModalComponent implements OnInit, OnDestroy {
         // После добавления комментария переходим на последнюю страницу
         this.commentsPage.set(1);
         this.loadComments();
+      }
+    });
+  }
+
+  deleteCard(): void {
+    if (!confirm(`Удалить карточку "${this.card.title}"? Это действие нельзя отменить.`)) {
+      return;
+    }
+    this.boardService.deleteCard(this.card.id).subscribe({
+      next: () => {
+        this.cardDeleted.emit(this.card.id);
       }
     });
   }

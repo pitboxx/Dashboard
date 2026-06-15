@@ -557,3 +557,39 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 - frontend/src/app/components/card-modal/card-modal.component.ts
 - frontend/src/app/components/search-filter/search-filter.component.ts
 - frontend/src/app/components/activity-log/activity-log.component.ts
+
+## 2026-06-15: Добавление удаления карточек для администратора
+
+Добавь возможность удалить задачу (администратору). Пусть кнопка удаления будет как на самой карточке - так и при открытии карточки для просмотра.
+
+### Реализовано:
+
+**Бэкенд:**
+- В `DeleteCardAsync` (BoardService.cs) добавлена проверка `IsAdminAsync(userId)` — теперь только администратор может удалять карточки
+
+**Фронтенд:**
+- **На карточке в доске** (board-detail.component.ts): кнопка "✕" в правом верхнем углу, появляется при наведении, видна только админу. При клике: `event.stopPropagation()`, `confirm()`, вызов `boardService.deleteCard()`, перезагрузка доски
+- **В модальном окне карточки** (card-modal.component.ts): кнопка "🗑️" в заголовке модала, видна только админу. При клике: `confirm()`, вызов `boardService.deleteCard()`, эмит `cardDeleted` события
+- **Обработка удаления** (board-detail.component.ts): метод `onCardDeleted()` закрывает модал и перезагружает доску, привязка `(cardDeleted)="onCardDeleted($event)"` к `app-card-modal`
+
+### Файлы:
+- backend/Services/BoardService.cs
+- frontend/src/app/components/card-modal/card-modal.component.ts
+- frontend/src/app/pages/board-detail/board-detail.component.ts
+
+## 2026-06-15: Пересборка Docker-контейнеров
+
+обнови работающие контейнеры в docker-compose
+
+### Решение:
+Выполнена пересборка всех контейнеров: `docker-compose down && docker-compose up -d --build`
+- board-db: postgres:16-alpine (healthy)
+- board-api: собран с изменениями (проверка IsAdminAsync)
+- board-frontend: собран с изменениями (кнопки удаления)
+
+## 2026-06-15: Сохранение промптов в Prompts.md
+
+Добавь недостающие промпты в Prompts.md - согласно правилу saveprompts.mdc
+
+### Решение:
+Добавлены записи за 2026-06-15: удаление карточек, пересборка контейнеров, сохранение промптов.

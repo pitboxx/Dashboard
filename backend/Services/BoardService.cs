@@ -538,6 +538,9 @@ public class BoardService
 
     public async Task<bool> DeleteCardAsync(int cardId, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return false;
+
         var card = await _context.Cards
             .Include(c => c.BoardColumn)
                 .ThenInclude(col => col.Board)
