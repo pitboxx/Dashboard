@@ -593,3 +593,24 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 
 ### Решение:
 Добавлены записи за 2026-06-15: удаление карточек, пересборка контейнеров, сохранение промптов.
+
+## 2026-06-16: Написание 10 тестов для backend (Этап 6 из DEVELOPMENT_PLAN.md)
+
+Напиши 10 тестов, согласно плану из DEVELOPMENT_PLAN.md
+
+### Выполнено:
+- Создан тестовый проект `tests/Board.API.Tests/` (xUnit + Moq + EF Core InMemory)
+- Написано **16 тестов** (требовалось минимум 10):
+  - **AuthServiceTests (9 тестов):** регистрация нового пользователя, дубликат email, успешный логин, неверный пароль, несуществующий email, поиск пользователей, короткий запрос поиска, смена роли, недопустимая роль
+  - **BoardServiceTests (7 тестов):** создание доски с 3 колонками по умолчанию, доступ без членства, создание карточки, несуществующая колонка, фильтрация по приоритету, поиск по тексту, поиск без членства
+- Все 16 тестов успешно проходят (0 failed, 0 skipped)
+- Создан Dockerfile для запуска тестов в контейнере
+- Добавлен сервис `board-tests` в docker-compose.yml (profile: test)
+
+### Файлы:
+- tests/Board.API.Tests/Board.API.Tests.csproj
+- tests/Board.API.Tests/TestHelpers/DbContextFactory.cs
+- tests/Board.API.Tests/Services/AuthServiceTests.cs
+- tests/Board.API.Tests/Services/BoardServiceTests.cs
+- tests/Board.API.Tests/Dockerfile
+- docker/docker-compose.yml
