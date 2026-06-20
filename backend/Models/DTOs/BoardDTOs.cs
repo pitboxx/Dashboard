@@ -148,6 +148,14 @@ public class ActivityLogResponse
     public DateTime CreatedAt { get; set; }
 }
 
+/// <summary>
+/// Запрос на изменение исполнителя карточки
+/// </summary>
+public class CardAssigneeRequest
+{
+    public int? AssigneeId { get; set; }
+}
+
 // ==================== SignalR Уведомления ====================
 
 /// <summary>
@@ -191,6 +199,23 @@ public class CardUpdatedNotification
     public int CardId { get; set; }
     public string CardTitle { get; set; } = string.Empty;
     public string Action { get; set; } = string.Empty; // "created", "updated", "deleted"
+    public int BoardId { get; set; }
+    public int UserId { get; set; }
+    public string UserName { get; set; } = string.Empty;
+    public DateTime Timestamp { get; set; }
+}
+
+/// <summary>
+/// Уведомление об изменении исполнителя карточки
+/// </summary>
+public class CardAssigneeChangedNotification
+{
+    public int CardId { get; set; }
+    public string CardTitle { get; set; } = string.Empty;
+    public int? OldAssigneeId { get; set; }
+    public string? OldAssigneeName { get; set; }
+    public int? NewAssigneeId { get; set; }
+    public string? NewAssigneeName { get; set; }
     public int BoardId { get; set; }
     public int UserId { get; set; }
     public string UserName { get; set; } = string.Empty;

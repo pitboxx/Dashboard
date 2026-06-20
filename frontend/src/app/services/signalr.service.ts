@@ -6,6 +6,7 @@ import {
   CardMovedNotification,
   CommentAddedNotification,
   CardUpdatedNotification,
+  CardAssigneeChangedNotification,
   ColumnNotification,
   MemberNotification,
   ToastMessage
@@ -21,6 +22,7 @@ export class SignalRService {
   readonly onCardMoved = new Subject<CardMovedNotification>();
   readonly onCommentAdded = new Subject<CommentAddedNotification>();
   readonly onCardUpdated = new Subject<CardUpdatedNotification>();
+  readonly onCardAssigneeChanged = new Subject<CardAssigneeChangedNotification>();
   readonly onColumnChanged = new Subject<ColumnNotification>();
   readonly onMemberChanged = new Subject<MemberNotification>();
 
@@ -28,6 +30,7 @@ export class SignalRService {
   readonly cardMovedCount = signal(0);
   readonly commentAddedCount = signal(0);
   readonly cardUpdatedCount = signal(0);
+  readonly cardAssigneeChangedCount = signal(0);
   readonly columnChangedCount = signal(0);
   readonly memberChangedCount = signal(0);
   readonly isConnected = signal(false);
@@ -36,6 +39,7 @@ export class SignalRService {
   readonly lastCardMoved = signal<CardMovedNotification | null>(null);
   readonly lastCommentAdded = signal<CommentAddedNotification | null>(null);
   readonly lastCardUpdated = signal<CardUpdatedNotification | null>(null);
+  readonly lastCardAssigneeChanged = signal<CardAssigneeChangedNotification | null>(null);
   readonly lastColumnChanged = signal<ColumnNotification | null>(null);
   readonly lastMemberChanged = signal<MemberNotification | null>(null);
 
@@ -151,6 +155,18 @@ export class SignalRService {
         };
         const actionText = actionMap[data.action] || data.action;
         const msg = data.userName + ' ' + actionText + ' карточку "' + data.cardTitle + '"';
+        this.addToast(msg, 'info');
+      });
+    });
+
+    this.hubConnection.on('CardAssigneeChanged', (data: CardAssigneeChangedNotification) => {
+      console.log('[SignalR] CardAssigneeChanged received:', data);
+      this.ngZone.run(() => {
+        this.lastCardAssigneeChanged.set(data);
+        this.cardAssigneeChangedCount.update(c => c + 1);
+        this.onCardAssigneeChanged.next(data);
+        const newName = data.newAssigneeName || 'не назначен';
+        const msg = data.userName + ' изменил исполнителя карточки "' + data.cardTitle + '" на "' + newName + '"';
         this.addToast(msg, 'info');
       });
     });

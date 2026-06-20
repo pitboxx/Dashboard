@@ -183,6 +183,18 @@ public class BoardsController : ControllerBase
     }
 
     /// <summary>
+    /// Изменить исполнителя карточки
+    /// </summary>
+    [HttpPatch("cards/{cardId}/assignee")]
+    public async Task<IActionResult> UpdateCardAssignee(int cardId, [FromBody] CardAssigneeRequest request)
+    {
+        var card = await _boardService.UpdateCardAssigneeAsync(cardId, request, GetUserId());
+        if (card == null)
+            return NotFound(new { message = "Карточка не найдена" });
+        return Ok(card);
+    }
+
+    /// <summary>
     /// Удалить карточку
     /// </summary>
     [HttpDelete("cards/{cardId}")]

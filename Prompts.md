@@ -634,3 +634,39 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 - backend/Controllers/BoardsController.cs
 - backend/Services/BoardService.cs
 - frontend/src/app/pages/boards/boards.component.ts
+
+## 2026-06-20: Изменение исполнителя карточки
+
+Добавь для всех возможность изменять исполнителя карточки.
+
+### Реализовано:
+
+**Бэкенд:**
+- Добавлен DTO `CardAssigneeRequest` (BoardDTOs.cs) — запрос на изменение исполнителя с полем `AssigneeId`
+- Добавлен DTO `CardAssigneeChangedNotification` (BoardDTOs.cs) — SignalR уведомление об изменении исполнителя
+- Добавлен метод `UpdateCardAssigneeAsync` в `BoardService.cs` — обновляет `AssigneeId` карточки, логирует действие, отправляет SignalR уведомление
+- Добавлен эндпоинт `PATCH /api/boards/cards/{cardId}/assignee` в `BoardsController.cs`
+
+**Фронтенд:**
+- Добавлен интерфейс `CardAssigneeRequest` в `models.ts`
+- Добавлен интерфейс `CardAssigneeChangedNotification` в `models.ts`
+- Добавлен метод `updateCardAssignee()` в `BoardService`
+- В `SignalRService` добавлены: Subject `onCardAssigneeChanged`, сигналы `cardAssigneeChangedCount` и `lastCardAssigneeChanged`, обработчик `CardAssigneeChanged`
+- В `CardModalComponent`:
+  - Добавлен `@Input members: BoardMemberResponse[]` для получения списка участников доски
+  - Добавлен `<select>` для выбора исполнителя из участников доски
+  - Добавлен метод `onAssigneeChange()` — вызывает `updateCardAssignee` при изменении
+  - Добавлена подписка на `onCardAssigneeChanged` для live-обновления
+- В `BoardDetailComponent`:
+  - Передан `[members]="board()?.members ?? []"` в `app-card-modal`
+  - Добавлена подписка на `onCardAssigneeChanged` для перезагрузки доски
+
+### Файлы:
+- backend/Models/DTOs/BoardDTOs.cs
+- backend/Services/BoardService.cs
+- backend/Controllers/BoardsController.cs
+- frontend/src/app/models/models.ts
+- frontend/src/app/services/board.service.ts
+- frontend/src/app/services/signalr.service.ts
+- frontend/src/app/components/card-modal/card-modal.component.ts
+- frontend/src/app/pages/board-detail/board-detail.component.ts

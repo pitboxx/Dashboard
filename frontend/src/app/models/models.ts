@@ -111,8 +111,12 @@ export interface CardRequest {
   dueDate: string | null;
   position: number;
   boardColumnId: number;
-  assigneeId: number | null;
+  assigneeId?: number | null;
   tagIds: number[];
+}
+
+export interface CardAssigneeRequest {
+  assigneeId: number | null;
 }
 
 export interface CardMoveRequest {
@@ -225,6 +229,19 @@ export interface CommentAddedNotification {
   userId: number;
   userName: string;
   boardId: number;
+  timestamp: string;
+}
+
+export interface CardAssigneeChangedNotification {
+  cardId: number;
+  cardTitle: string;
+  oldAssigneeId: number | null;
+  oldAssigneeName: string | null;
+  newAssigneeId: number | null;
+  newAssigneeName: string | null;
+  boardId: number;
+  userId: number;
+  userName: string;
   timestamp: string;
 }
 

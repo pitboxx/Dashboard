@@ -205,6 +205,7 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
       @if (selectedCard(); as card) {
         <app-card-modal
           [card]="card"
+          [members]="board()?.members ?? []"
           (close)="selectedCard.set(null)"
           (cardUpdated)="onCardUpdated($event)"
           (cardDeleted)="onCardDeleted($event)"
@@ -794,6 +795,7 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
     this.signalRSubscriptions.push(
       this.signalRService.onCardMoved.subscribe(() => scheduleReload()),
       this.signalRService.onCardUpdated.subscribe(() => scheduleReload()),
+      this.signalRService.onCardAssigneeChanged.subscribe(() => scheduleReload()),
       this.signalRService.onCommentAdded.subscribe(() => scheduleReload()),
       this.signalRService.onColumnChanged.subscribe(() => scheduleReload()),
       this.signalRService.onMemberChanged.subscribe(() => scheduleReload())
@@ -906,7 +908,16 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
     if (this.dragOccurred) {
       return;
     }
-    this.selectedCard.set(card);
+    // Запрашиваем свежие данные карточки с сервера
+    this.boardService.getCard(card.id).subscribe({
+      next: (freshCard) => {
+        this.selectedCard.set(freshCard);
+      },
+      error: () => {
+        // Если не удалось получить свежие данные, используем те, что есть
+        this.selectedCard.set(card);
+      }
+    });
   }
 
   onCardUpdated(_updated: CardResponse): void {

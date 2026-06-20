@@ -57,6 +57,9 @@ public class BoardService
                 .ThenInclude(col => col.Cards)
                     .ThenInclude(c => c.CardTags)
                         .ThenInclude(ct => ct.Tag)
+            .Include(b => b.Columns)
+                .ThenInclude(col => col.Cards)
+                    .ThenInclude(c => c.Comments)
             .Include(b => b.Members)
                 .ThenInclude(m => m.User)
             .AsSplitQuery()
@@ -418,6 +421,7 @@ public class BoardService
             .Include(c => c.Assignee)
             .Include(c => c.CardTags)
                 .ThenInclude(ct => ct.Tag)
+            .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == cardId);
 
         if (card == null || !card.BoardColumn.Board.Members.Any(m => m.UserId == userId))
@@ -446,7 +450,6 @@ public class BoardService
         card.DueDate = request.DueDate;
         card.Position = request.Position;
         card.BoardColumnId = request.BoardColumnId;
-        card.AssigneeId = request.AssigneeId;
         card.UpdatedAt = DateTime.UtcNow;
 
         // Обновляем теги
@@ -533,6 +536,74 @@ public class BoardService
             UserId = userId,
             UserName = user?.FullName ?? "",
             BoardId = boardId,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return await GetCardResponseAsync(card.Id);
+    }
+
+    public async Task<CardResponse?> UpdateCardAssigneeAsync(int cardId, CardAssigneeRequest request, int userId)
+    {
+        var card = await _context.Cards
+            .Include(c => c.BoardColumn)
+                .ThenInclude(col => col.Board)
+                    .ThenInclude(b => b.Members)
+            .Include(c => c.Assignee)
+            .Include(c => c.CardTags)
+                .ThenInclude(ct => ct.Tag)
+            .FirstOrDefaultAsync(c => c.Id == cardId);
+
+        if (card == null || !card.BoardColumn.Board.Members.Any(m => m.UserId == userId))
+            return null;
+
+        var oldAssigneeId = card.AssigneeId;
+        var oldAssigneeName = card.Assignee?.FullName;
+
+        card.AssigneeId = request.AssigneeId;
+        card.UpdatedAt = DateTime.UtcNow;
+
+        // Загружаем нового исполнителя для лога
+        string? newAssigneeName = null;
+        if (request.AssigneeId.HasValue)
+        {
+            var newAssignee = await _context.Users.FindAsync(request.AssigneeId.Value);
+            newAssigneeName = newAssignee?.FullName;
+        }
+
+        // Логируем действие
+        var actionDescription = oldAssigneeId == null
+            ? $"Назначил исполнителя '{newAssigneeName}' на карточку '{card.Title}'"
+            : $"Изменил исполнителя карточки '{card.Title}' с '{oldAssigneeName}' на '{newAssigneeName}'";
+
+        if (request.AssigneeId == null)
+        {
+            actionDescription = $"Снял исполнителя '{oldAssigneeName}' с карточки '{card.Title}'";
+        }
+
+        _context.ActivityLogs.Add(new ActivityLog
+        {
+            Action = actionDescription,
+            BoardId = card.BoardColumn.BoardId,
+            UserId = userId,
+            CardId = card.Id,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+
+        // SignalR уведомление
+        var user = await _context.Users.FindAsync(userId);
+        await _hubContext.Clients.Group($"board_{card.BoardColumn.BoardId}").SendAsync("CardAssigneeChanged", new CardAssigneeChangedNotification
+        {
+            CardId = card.Id,
+            CardTitle = card.Title,
+            OldAssigneeId = oldAssigneeId,
+            OldAssigneeName = oldAssigneeName,
+            NewAssigneeId = request.AssigneeId,
+            NewAssigneeName = newAssigneeName,
+            BoardId = card.BoardColumn.BoardId,
+            UserId = userId,
+            UserName = user?.FullName ?? "",
             Timestamp = DateTime.UtcNow
         });
 
@@ -1057,6 +1128,7 @@ public class BoardService
             .Include(c => c.Assignee)
             .Include(c => c.CardTags)
                 .ThenInclude(ct => ct.Tag)
+            .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == cardId);
 
         return card == null ? null : MapToCardResponse(card);

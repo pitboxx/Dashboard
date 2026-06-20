@@ -9,6 +9,7 @@ import {
   BoardColumnResponse,
   CardResponse,
   CardRequest,
+  CardAssigneeRequest,
   CardMoveRequest,
   CommentResponse,
   CommentPaginatedResponse,
@@ -78,6 +79,10 @@ export class BoardService {
 
   updateCard(cardId: number, request: CardRequest): Observable<CardResponse> {
     return this.http.put<CardResponse>(`${this.apiUrl}/cards/${cardId}`, request);
+  }
+
+  updateCardAssignee(cardId: number, request: CardAssigneeRequest): Observable<CardResponse> {
+    return this.http.patch<CardResponse>(`${this.apiUrl}/cards/${cardId}/assignee`, request);
   }
 
   moveCard(cardId: number, request: CardMoveRequest): Observable<CardResponse> {

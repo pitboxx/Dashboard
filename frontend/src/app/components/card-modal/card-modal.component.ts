@@ -5,7 +5,7 @@ import { Subscription } from 'rxjs';
 import { BoardService } from '../../services/board.service';
 import { SignalRService } from '../../services/signalr.service';
 import { AuthService } from '../../services/auth.service';
-import { CardResponse, CommentResponse, CommentPaginatedResponse, TagResponse } from '../../models/models';
+import { CardResponse, CommentResponse, CommentPaginatedResponse, TagResponse, BoardMemberResponse } from '../../models/models';
 import { MarkdownPipe } from '../../pipes/markdown.pipe';
 
 @Component({
@@ -74,6 +74,17 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
                 <option value="medium">Средний</option>
                 <option value="high">Высокий</option>
                 <option value="urgent">Срочный</option>
+              </select>
+            </div>
+
+            <!-- Исполнитель -->
+            <div class="field">
+              <label>Исполнитель</label>
+              <select [value]="card.assigneeId ?? ''" (change)="onAssigneeChange($event)">
+                <option value="">— Не назначен —</option>
+                @for (member of members; track member.userId) {
+                  <option [value]="member.userId">{{ member.fullName }}</option>
+                }
               </select>
             </div>
 
@@ -688,6 +699,7 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
 })
 export class CardModalComponent implements OnInit, OnDestroy {
   @Input({ required: true }) card!: CardResponse;
+  @Input({ required: true }) members: BoardMemberResponse[] = [];
   @Output() close = new EventEmitter<void>();
   @Output() cardUpdated = new EventEmitter<CardResponse>();
   @Output() cardDeleted = new EventEmitter<number>();
@@ -762,6 +774,16 @@ export class CardModalComponent implements OnInit, OnDestroy {
             }
           });
         }
+      }),
+      this.signalRService.onCardAssigneeChanged.subscribe(notification => {
+        if (notification.cardId === this.card?.id) {
+          this.boardService.getCard(this.card.id).subscribe({
+            next: (updated) => {
+              this.card = updated;
+              this.cardUpdated.emit(updated);
+            }
+          });
+        }
       })
     );
   }
@@ -824,6 +846,17 @@ export class CardModalComponent implements OnInit, OnDestroy {
     this.saveCard();
   }
 
+  onAssigneeChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const assigneeId = select.value ? Number(select.value) : null;
+    this.boardService.updateCardAssignee(this.card.id, { assigneeId }).subscribe({
+      next: (updated) => {
+        this.card = updated;
+        this.cardUpdated.emit(updated);
+      }
+    });
+  }
+
   // ===== Теги =====
 
   isTagSelected(tagId: number): boolean {
@@ -873,7 +906,6 @@ export class CardModalComponent implements OnInit, OnDestroy {
       dueDate: this.editDueDate ? new Date(this.editDueDate).toISOString() : null,
       position: this.card.position,
       boardColumnId: this.card.boardColumnId,
-      assigneeId: this.card.assigneeId,
       tagIds: Array.from(this.selectedTagIds())
     }).subscribe({
       next: (updated) => {
