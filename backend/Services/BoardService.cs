@@ -68,8 +68,11 @@ public class BoardService
         return MapToBoardResponse(board);
     }
 
-    public async Task<BoardResponse> CreateBoardAsync(BoardRequest request, int userId)
+    public async Task<BoardResponse?> CreateBoardAsync(BoardRequest request, int userId)
     {
+        if (!await IsAdminAsync(userId))
+            return null;
+
         var board = new BoardModel
         {
             Title = request.Title,

@@ -614,3 +614,23 @@ SearchFilterComponent загружал теги только в ngOnInit. Пос
 - tests/Board.API.Tests/Services/BoardServiceTests.cs
 - tests/Board.API.Tests/Dockerfile
 - docker/docker-compose.yml
+
+## 2026-06-20: Ограничение создания досок только для Admin
+
+Отбери у роли User возможность создавать доски
+
+### Реализовано:
+
+**Бэкенд:**
+- В `BoardsController.cs` добавлен атрибут `[Authorize(Roles = "Admin")]` на эндпоинт `POST /api/boards` (CreateBoard)
+- В `BoardService.cs` метод `CreateBoardAsync` теперь проверяет роль через `IsAdminAsync(userId)` и возвращает `null` для не-администраторов
+- В `BoardsController.cs` добавлена проверка `if (board == null) return Forbid()` после вызова `CreateBoardAsync`
+
+**Фронтенд:**
+- В `boards.component.ts` кнопка "+ Новая доска" в шапке теперь отображается только для Admin (`@if (isAdmin())`)
+- В `boards.component.ts` в пустом состоянии (нет досок) для Admin показывается кнопка "Создать доску", а для User — сообщение "Доски создаются администратором. Обратитесь к администратору для получения доступа."
+
+### Файлы:
+- backend/Controllers/BoardsController.cs
+- backend/Services/BoardService.cs
+- frontend/src/app/pages/boards/boards.component.ts

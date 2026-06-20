@@ -46,12 +46,15 @@ public class BoardsController : ControllerBase
     }
 
     /// <summary>
-    /// Создать новую доску
+    /// Создать новую доску (только для Admin)
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CreateBoard([FromBody] BoardRequest request)
     {
         var board = await _boardService.CreateBoardAsync(request, GetUserId());
+        if (board == null)
+            return Forbid();
         return CreatedAtAction(nameof(GetBoard), new { boardId = board.Id }, board);
     }
 

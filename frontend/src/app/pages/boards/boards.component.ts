@@ -21,7 +21,9 @@ import { BoardListResponse } from '../../models/models';
           <button class="btn-profile" (click)="goToProfile()">
             {{ getInitials() }}
           </button>
-          <button class="btn-create" (click)="showCreateForm.set(true)">+ Новая доска</button>
+          @if (isAdmin()) {
+            <button class="btn-create" (click)="showCreateForm.set(true)">+ Новая доска</button>
+          }
         </div>
       </header>
 
@@ -56,8 +58,12 @@ import { BoardListResponse } from '../../models/models';
         <div class="empty-state">
           <div class="empty-icon">📋</div>
           <h2>Досок пока нет</h2>
-          <p>Создайте первую доску для управления задачами</p>
-          <button class="btn-primary" (click)="showCreateForm.set(true)">Создать доску</button>
+          @if (isAdmin()) {
+            <p>Создайте первую доску для управления задачами</p>
+            <button class="btn-primary" (click)="showCreateForm.set(true)">Создать доску</button>
+          } @else {
+            <p>Доски создаются администратором. Обратитесь к администратору для получения доступа.</p>
+          }
         </div>
       } @else {
         <div class="boards-grid">

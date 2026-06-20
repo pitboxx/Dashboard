@@ -74,7 +74,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
             <input
               type="text"
               [value]="memberSearchText()"
-              (input)="memberSearchText.set($any($event.target).value)"
+              (input)="onMemberSearchInput($any($event.target).value)"
               placeholder="Поиск участников..."
               autocomplete="off"
             />
@@ -561,7 +561,16 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
   `]
 })
 export class BoardHeaderComponent {
-  @Input({ required: true }) board!: BoardResponse;
+  @Input({ required: true }) set board(value: BoardResponse) {
+    this._board = value;
+    // Обновляем отфильтрованный список при изменении доски
+    this.updateFilteredMembers();
+  }
+  get board(): BoardResponse {
+    return this._board;
+  }
+  private _board!: BoardResponse;
+
   @Output() titleChanged = new EventEmitter<string>();
   @Output() memberAdded = new EventEmitter<string>();
   @Output() memberRemoved = new EventEmitter<number>();
@@ -585,14 +594,21 @@ export class BoardHeaderComponent {
 
   currentUserId = computed(() => Number(this.authService.currentUser()?.userId));
 
-  filteredMembers = computed(() => {
+  filteredMembers = signal<BoardMemberResponse[]>([]);
+
+  private updateFilteredMembers(): void {
     const search = this.memberSearchText().toLowerCase().trim();
-    if (!search) return this.board.members;
-    return this.board.members.filter(m =>
-      m.fullName.toLowerCase().includes(search) ||
-      m.email.toLowerCase().includes(search)
-    );
-  });
+    if (!search) {
+      this.filteredMembers.set(this._board.members);
+    } else {
+      this.filteredMembers.set(
+        this._board.members.filter(m =>
+          m.fullName.toLowerCase().includes(search) ||
+          m.email.toLowerCase().includes(search)
+        )
+      );
+    }
+  }
 
   isAdmin(): boolean {
     return this.authService.currentUser()?.role === 'Admin';
@@ -650,7 +666,13 @@ export class BoardHeaderComponent {
       this.suggestions.set([]);
       this.showSuggestions.set(false);
       this.memberSearchText.set('');
+      this.updateFilteredMembers();
     }
+  }
+
+  onMemberSearchInput(value: string): void {
+    this.memberSearchText.set(value);
+    this.updateFilteredMembers();
   }
 
   onEmailInput(): void {
