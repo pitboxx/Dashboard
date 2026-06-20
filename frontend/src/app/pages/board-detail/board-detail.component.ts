@@ -41,6 +41,7 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
           [board]="b"
           (titleChanged)="updateTitle($event)"
           (memberAdded)="addMember($event)"
+          (memberRemoved)="removeMember($event)"
           (deleteBoard)="deleteBoard()"
           (toggleActivity)="showActivity.set(!showActivity())"
           (addColumn)="showAddColumnForm()"
@@ -126,6 +127,8 @@ import { CardModalComponent } from '../../components/card-modal/card-modal.compo
                   <div
                     class="card"
                     cdkDrag
+                    (cdkDragStarted)="onDragStarted()"
+                    (cdkDragEnded)="onDragEnded()"
                     (click)="openCard(card)"
                   >
                     @if (isAdmin()) {
@@ -729,6 +732,9 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
   protected router = inject(Router);
   private ngZone = inject(NgZone);
 
+  /** Флаг для предотвращения открытия карточки после drag (Firefox fix) */
+  private dragOccurred = false;
+
   isAdmin(): boolean {
     return this.authService.currentUser()?.role === 'Admin';
   }
@@ -887,7 +893,19 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  onDragStarted(): void {
+    this.dragOccurred = true;
+  }
+
+  onDragEnded(): void {
+    // Сбрасываем флаг через микротаск, чтобы click обработался после
+    setTimeout(() => { this.dragOccurred = false; }, 0);
+  }
+
   openCard(card: CardResponse): void {
+    if (this.dragOccurred) {
+      return;
+    }
     this.selectedCard.set(card);
   }
 
@@ -922,6 +940,12 @@ export class BoardDetailComponent implements OnInit, OnDestroy {
 
   addMember(email: string): void {
     this.boardService.addMember(this.boardId, { email }).subscribe({
+      next: () => this.loadBoard()
+    });
+  }
+
+  removeMember(memberUserId: number): void {
+    this.boardService.removeMember(this.boardId, memberUserId).subscribe({
       next: () => this.loadBoard()
     });
   }

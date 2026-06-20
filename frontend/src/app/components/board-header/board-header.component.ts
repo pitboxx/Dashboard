@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, signal, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, signal, inject, computed } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { BoardResponse, BoardMemberResponse, UserSearchResponse } from '../../models/models';
@@ -46,9 +46,11 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
           <button class="btn-icon" (click)="addColumn.emit()" title="Добавить колонку">
             ➕
           </button>
-          <button class="btn-icon" (click)="toggleAddMember()" title="Добавить участника">
-            👤
-          </button>
+        }
+        <button class="btn-icon btn-members" (click)="toggleMembersPanel()" title="Участники">
+          👥 <span class="btn-label">Участники</span>
+        </button>
+        @if (isAdmin()) {
           <button class="btn-icon btn-danger" (click)="deleteBoard.emit()" title="Удалить доску">
             🗑️
           </button>
@@ -59,45 +61,91 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
       </div>
     </div>
 
-    @if (showAddMember()) {
-      <div class="add-member-form" [formGroup]="memberForm">
-        <div class="add-member-input-wrapper">
-          <input
-            type="email"
-            formControlName="email"
-            placeholder="Email участника"
-            (keyup.enter)="addMember()"
-            (input)="onEmailInput()"
-            (focus)="onEmailFocus()"
-            (blur)="onEmailBlur()"
-            [class.invalid]="isFieldInvalid('email')"
-            autocomplete="off"
-          />
-          @if (suggestions().length > 0 && showSuggestions()) {
-            <ul class="suggestions-dropdown">
-              @for (user of suggestions(); track user.userId) {
-                <li
-                  (mousedown)="selectSuggestion(user)"
-                  [class.highlighted]="highlightedIndex === $index"
-                >
-                  <span class="suggestion-name">{{ user.fullName }}</span>
-                  <span class="suggestion-email">{{ user.email }}</span>
-                </li>
+    @if (showMembersPanel()) {
+      <div class="members-overlay" (click)="showMembersPanel.set(false)">
+        <div class="members-panel" (click)="$event.stopPropagation()">
+          <div class="members-panel-header">
+            <h3>Участники доски</h3>
+            <button class="btn-close" (click)="showMembersPanel.set(false)">✕</button>
+          </div>
+
+          <!-- Поиск по участникам -->
+          <div class="members-search">
+            <input
+              type="text"
+              [value]="memberSearchText()"
+              (input)="memberSearchText.set($any($event.target).value)"
+              placeholder="Поиск участников..."
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Список участников -->
+          <div class="members-list">
+            @for (member of filteredMembers(); track member.userId) {
+              <div class="member-item" [class.is-self]="member.userId === currentUserId()">
+                <div class="member-avatar-lg">{{ getInitials(member) }}</div>
+                <div class="member-info">
+                  <span class="member-name">{{ member.fullName }}</span>
+                  <span class="member-email">{{ member.email }}</span>
+                </div>
+                @if (isAdmin() && member.userId !== currentUserId()) {
+                  <button
+                    class="btn-remove-member"
+                    (click)="removeMember(member)"
+                    title="Удалить участника"
+                  >
+                    ✕
+                  </button>
+                }
+              </div>
+            } @empty {
+              <div class="members-empty">Участники не найдены</div>
+            }
+          </div>
+
+          <!-- Добавление участника (только для Admin) -->
+          @if (isAdmin()) {
+            <div class="add-member-section" [formGroup]="memberForm">
+              <div class="add-member-input-wrapper">
+                <input
+                  type="email"
+                  formControlName="email"
+                  placeholder="Email нового участника"
+                  (keyup.enter)="addMember()"
+                  (input)="onEmailInput()"
+                  (focus)="onEmailFocus()"
+                  (blur)="onEmailBlur()"
+                  [class.invalid]="isFieldInvalid('email')"
+                  autocomplete="off"
+                />
+                @if (suggestions().length > 0 && showSuggestions()) {
+                  <ul class="suggestions-dropdown">
+                    @for (user of suggestions(); track user.userId) {
+                      <li
+                        (mousedown)="selectSuggestion(user)"
+                        [class.highlighted]="highlightedIndex === $index"
+                      >
+                        <span class="suggestion-name">{{ user.fullName }}</span>
+                        <span class="suggestion-email">{{ user.email }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+              <button (click)="addMember()" [disabled]="memberForm.invalid">Добавить</button>
+              @if (isFieldInvalid('email')) {
+                <span class="field-error">
+                  @if (memberForm.get('email')?.errors?.['required']) {
+                    Email обязателен
+                  } @else if (memberForm.get('email')?.errors?.['email']) {
+                    Некорректный email
+                  }
+                </span>
               }
-            </ul>
+            </div>
           }
         </div>
-        <button (click)="addMember()" [disabled]="memberForm.invalid">Добавить</button>
-        <button class="cancel" (click)="showAddMember.set(false)">Отмена</button>
-        @if (isFieldInvalid('email')) {
-          <span class="field-error">
-            @if (memberForm.get('email')?.errors?.['required']) {
-              Email обязателен
-            } @else if (memberForm.get('email')?.errors?.['email']) {
-              Некорректный email
-            }
-          </span>
-        }
       </div>
     }
   `,
@@ -181,22 +229,85 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
     .btn-danger:hover {
       background: #fff0f0;
     }
-    .add-member-form {
+    .btn-members {
       display: flex;
-      gap: 0.5rem;
-      margin-top: 0.75rem;
-      padding: 0.75rem;
-      background: #f8f9fa;
-      border-radius: 10px;
-      flex-wrap: wrap;
       align-items: center;
+      gap: 0.3rem;
+      padding: 0.4rem 0.75rem;
     }
-    .add-member-input-wrapper {
-      position: relative;
-      flex: 1;
-      min-width: 200px;
+    .btn-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #333;
     }
-    .add-member-input-wrapper input {
+    .btn-members:hover {
+      background: #f0f0ff;
+      border-color: #4a3aff;
+    }
+
+    /* Members Panel - Overlay */
+    .members-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+    .members-panel {
+      background: white;
+      border-radius: 16px;
+      width: 420px;
+      max-width: 90vw;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      animation: panelSlideIn 0.2s ease-out;
+    }
+    @keyframes panelSlideIn {
+      from {
+        transform: translateY(-20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    .members-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #eee;
+    }
+    .members-panel-header h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #1a1a2e;
+    }
+    .btn-close {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      color: #999;
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 6px;
+      line-height: 1;
+    }
+    .btn-close:hover {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    /* Search */
+    .members-search {
+      padding: 0.75rem 1.25rem;
+    }
+    .members-search input {
       width: 100%;
       padding: 0.5rem 0.75rem;
       border: 2px solid #e0e0e0;
@@ -204,6 +315,111 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
       font-size: 0.9rem;
       outline: none;
       box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+    .members-search input:focus {
+      border-color: #4a3aff;
+    }
+
+    /* Members List */
+    .members-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 0.5rem;
+      max-height: 300px;
+    }
+    .member-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 10px;
+      transition: background 0.15s;
+    }
+    .member-item:hover {
+      background: #f8f9fa;
+    }
+    .member-item.is-self {
+      background: #f0f4ff;
+    }
+    .member-avatar-lg {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .member-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+    .member-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+    .member-email {
+      font-size: 0.8rem;
+      color: #888;
+    }
+    .btn-remove-member {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: #bbb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-remove-member:hover {
+      background: #ffebee;
+      color: #d32f2f;
+    }
+    .members-empty {
+      text-align: center;
+      padding: 2rem;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+
+    /* Add Member Section */
+    .add-member-section {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid #eee;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .add-member-input-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+    }
+    .add-member-input-wrapper input {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.2s;
     }
     .add-member-input-wrapper input:focus {
       border-color: #4a3aff;
@@ -224,7 +440,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
       margin: 4px 0 0;
       padding: 0.25rem 0;
       z-index: 50;
-      max-height: 200px;
+      max-height: 180px;
       overflow-y: auto;
     }
     .suggestions-dropdown li {
@@ -248,7 +464,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
       font-size: 0.78rem;
       color: #888;
     }
-    .add-member-form button {
+    .add-member-section button {
       padding: 0.5rem 1rem;
       background: #4a3aff;
       color: white;
@@ -256,14 +472,11 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.85rem;
+      white-space: nowrap;
     }
-    .add-member-form button:disabled {
+    .add-member-section button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
-    }
-    .add-member-form button.cancel {
-      background: #e0e0e0;
-      color: #666;
     }
     .field-error {
       font-size: 0.78rem;
@@ -288,6 +501,13 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
       .btn-icon {
         padding: 0.35rem 0.5rem;
         font-size: 1rem;
+      }
+      .btn-label {
+        display: none;
+      }
+      .members-panel {
+        width: 95vw;
+        max-height: 90vh;
       }
     }
 
@@ -320,18 +540,20 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
         padding: 0.3rem 0.4rem;
         font-size: 0.9rem;
       }
-      .add-member-form {
-        padding: 0.5rem;
-        gap: 0.4rem;
+      .members-panel {
+        width: 100vw;
+        max-width: 100vw;
+        max-height: 100vh;
+        border-radius: 0;
       }
       .add-member-input-wrapper {
         min-width: 140px;
       }
       .add-member-input-wrapper input {
         padding: 0.4rem 0.5rem;
-        font-size: 16px; /* Предотвращает зум на iOS */
+        font-size: 16px;
       }
-      .add-member-form button {
+      .add-member-section button {
         padding: 0.4rem 0.6rem;
         font-size: 0.78rem;
       }
@@ -342,6 +564,7 @@ export class BoardHeaderComponent {
   @Input({ required: true }) board!: BoardResponse;
   @Output() titleChanged = new EventEmitter<string>();
   @Output() memberAdded = new EventEmitter<string>();
+  @Output() memberRemoved = new EventEmitter<number>();
   @Output() deleteBoard = new EventEmitter<void>();
   @Output() toggleActivity = new EventEmitter<void>();
   @Output() addColumn = new EventEmitter<void>();
@@ -350,14 +573,26 @@ export class BoardHeaderComponent {
 
   editingTitle = false;
   titleControl = signal<FormGroup | null>(null);
-  showAddMember = signal(false);
+  showMembersPanel = signal(false);
   memberForm: FormGroup;
+  memberSearchText = signal('');
 
   suggestions = signal<UserSearchResponse[]>([]);
   showSuggestions = signal(false);
   highlightedIndex = -1;
 
   private searchSubject = new Subject<string>();
+
+  currentUserId = computed(() => Number(this.authService.currentUser()?.userId));
+
+  filteredMembers = computed(() => {
+    const search = this.memberSearchText().toLowerCase().trim();
+    if (!search) return this.board.members;
+    return this.board.members.filter(m =>
+      m.fullName.toLowerCase().includes(search) ||
+      m.email.toLowerCase().includes(search)
+    );
+  });
 
   isAdmin(): boolean {
     return this.authService.currentUser()?.role === 'Admin';
@@ -409,11 +644,12 @@ export class BoardHeaderComponent {
     return !!control && control.invalid && (control.dirty || control.touched);
   }
 
-  toggleAddMember(): void {
-    this.showAddMember.set(!this.showAddMember());
-    if (this.showAddMember()) {
+  toggleMembersPanel(): void {
+    this.showMembersPanel.set(!this.showMembersPanel());
+    if (this.showMembersPanel()) {
       this.suggestions.set([]);
       this.showSuggestions.set(false);
+      this.memberSearchText.set('');
     }
   }
 
@@ -435,7 +671,6 @@ export class BoardHeaderComponent {
   }
 
   onEmailBlur(): void {
-    // Задержка, чтобы mousedown на элементе списка успел сработать до blur
     setTimeout(() => this.showSuggestions.set(false), 200);
   }
 
@@ -451,6 +686,11 @@ export class BoardHeaderComponent {
     this.memberForm.reset();
     this.suggestions.set([]);
     this.showSuggestions.set(false);
+  }
+
+  removeMember(member: BoardMemberResponse): void {
+    if (!confirm(`Удалить участника "${member.fullName}" из доски?`)) return;
+    this.memberRemoved.emit(member.userId);
   }
 
   getInitials(member: BoardMemberResponse): string {
